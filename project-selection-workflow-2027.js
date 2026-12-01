@@ -414,7 +414,112 @@ if(typeof ACT!=='undefined')ACT.psProgCh=el=>{const p=(S.programs||[]).find(x=>S
    WBS Transformation Program 2026 — Capaian K-Wide (A4:F56).
    This is a new-year form; historic 2026 realization is NEVER copied into 2027. */
 const quarterEnd=(y,q)=>[y+'-03-31',y+'-06-30',y+'-09-30',y+'-12-31'][q-1];
+
+/* K-Wide records use the already-authorized kwideLinks collection, with reserved
+   keys. The generic synchronizer must never write or delete these records. */
+const widePrefix='ps27wide-';
+const wideFields=['targets','cutoff','targetCount','actualCount','evidence'];
+const wideContractFields=['number','date','link','signer'];
+const wideCloud=()=>typeof FB!=='undefined'&&FB.on;
+const wideKey=(y,id,q)=>widePrefix+y+'-row-'+encodeURIComponent(String(id))+'-'+q;
+const wideContractKey=y=>widePrefix+y+'-contract';
+const wideLinks=()=>S.kwideLinks||{};
+const wideVersion=id=>Number(wideLinks()[id]?.rev)||0;
+function wideHydrate(){
+ if(!wideCloud())return;
+ const years={};
+ Object.entries(wideLinks()).forEach(([k,v])=>{
+  if(!k.startsWith(widePrefix)||!v||!Number.isInteger(+v.year))return;
+  const y=+v.year,d=years[y]||(years[y]={rows:[],contract:{number:'',date:'',link:'',signer:'',status:'Konsep'}});
+  if(v.kind==='ps27wide-row'&&k===wideKey(y,v.programId,+v.quarter)&&[1,2,3,4].includes(+v.quarter))d.rows.push(Object.assign({programId:String(v.programId),quarter:+v.quarter},v.fields||{},{updatedBy:v.updatedBy||'',updatedAt:v.updatedAt||''}));
+  if(v.kind==='ps27wide-contract'&&k===wideContractKey(y)){d.contract=Object.assign({},v.contract||{});d.history=Array.isArray(v.history)?v.history:[];}
+ });
+ S.psWideTargets=years;
+}
+if(typeof window!=='undefined')window.MT_PS_WIDE_HYDRATE=wideHydrate;
+let wideBusy=false,wideDraftCache={},wideErrors={};
+function wideDraftScope(){return 'mt-kwide-draft-v1:'+String(FB.cfg?.projectId||'')+':'+String(FB.auth?.currentUser?.email||ME?.email||'').toLowerCase()+':'+yr()}
+function wideDrafts(){const k=wideDraftScope();if(!wideDraftCache[k]){try{wideDraftCache[k]=JSON.parse(sessionStorage.getItem(k)||'{}')}catch(_){wideDraftCache[k]={}}}return wideDraftCache[k]}
+function widePersist(){try{sessionStorage.setItem(wideDraftScope(),JSON.stringify(wideDrafts()))}catch(_){toast('Draft hanya tersimpan dalam tab ini; penyimpanan browser tidak tersedia.')}}
+function wideEditRow(d,p,q){const x=wideRow(d,p,q);return wideCloud()?Object.assign({},x,wideDrafts()[wideKey(yr(),p.id,q)]?.patch||{}):x}
+function wideEditContract(d){return wideCloud()?Object.assign({},d.contract,wideDrafts()[wideContractKey(yr())]?.patch||{}):d.contract}
+function wideStatus(key,has){const d=wideCloud()&&wideDrafts()[key],err=wideErrors[key]||'';return '<span class="ps27-wide-state" data-wide-status data-state="'+(err?'error':d?'dirty':has?'saved':'empty')+'" title="'+E(err)+'">'+(err?'Gagal / konflik':d?'Belum disimpan':has?'Tersimpan':'Belum diisi')+'</span>'}
+function wideStage(el){
+ if(!wideCloud()||wideBusy||el.readOnly||el.disabled)return;
+ const tr=el.closest('[data-wide-row]'),box=el.closest('[data-wide-contract-box]'),y=yr(),q=wideState().quarter;
+ const key=tr?wideKey(y,tr.dataset.wideRow,q):box?wideContractKey(y):'',field=tr?el.dataset.wideField:el.dataset.ps27WideContract;
+ if(!key||!(tr?wideFields:wideContractFields).includes(field))return;
+ const all=wideDrafts(),rec=all[key]||(all[key]={base:Number((tr||box).dataset.wideVersion)||0,patch:{},programId:tr?tr.dataset.wideRow:'',quarter:q,kind:tr?'row':'contract'});
+ rec.patch[field]=el.value.trim();delete wideErrors[key];widePersist();
+ const status=(tr||box).querySelector('[data-wide-status]');if(status){status.textContent='Belum disimpan';status.dataset.state='dirty'}
+ const discard=(tr||box).querySelector('[data-ps27^="wide-discard"]');if(discard)discard.hidden=false;
+}
+function wideValidate(fields){for(const k of ['targetCount','actualCount'])if(fields[k]!=null&&fields[k]!==''&&(!Number.isInteger(+fields[k])||+fields[k]<0))throw Error('Jumlah target dan realisasi harus berupa bilangan bulat tidak negatif.')}
+function wideReady(){if(!FB.ready||!FB.db||!FB.auth?.currentUser)throw Error('Firestore belum tersambung. Draft tetap di tab ini.')}
+function wideAck(key,value){S.kwideLinks=S.kwideLinks||{};if(wideVersion(key)<=value.rev)S.kwideLinks[key]=value;wideHydrate()}
+async function wideWrite(key,rec,y){
+ wideReady();const db=FB.db,ref=db.collection('kwideLinks').doc(key),cr=db.collection('kwideLinks').doc(wideContractKey(y));
+ const result=await db.runTransaction(async tx=>{
+  const snap=await tx.get(ref),old=snap.exists?snap.data():null,ct=rec.kind==='row'?await tx.get(cr):snap;
+  if((+old?.rev||0)!==rec.base)throw Error('Konflik: data telah diubah pengguna lain. Draft Anda tidak ditimpa. Periksa data terbaru sebelum mengulang.');
+  const contract=ct.exists?ct.data().contract||{}:{},stamp={rev:rec.base+1,year:y,updatedBy:FB.auth.currentUser.email,updatedAt:new Date().toISOString()};
+  let next;
+  if(rec.kind==='row'){
+   const p=list().find(x=>String(x.id)===rec.programId);
+   if(!p||!can(p)||p.arsip||p.psListStatus==='Arsip'||p.psStatus==='Arsip')throw Error('Program tidak dapat diubah oleh akun ini.');
+   if(contract.status==='Ditetapkan'&&Object.keys(rec.patch).some(k=>!['actualCount','evidence'].includes(k)))throw Error('Kontrak sudah ditetapkan; target tidak dapat diubah.');
+   const fields=Object.assign({targets:'',cutoff:quarterEnd(y,rec.quarter),targetCount:'',actualCount:'',evidence:''},old?.fields||{},rec.patch);
+   if(!fields.cutoff)fields.cutoff=quarterEnd(y,rec.quarter);wideValidate(fields);
+   next=Object.assign(stamp,{kind:'ps27wide-row',programId:rec.programId,quarter:rec.quarter,fields});
+  }else{
+   if(!can()||contract.status==='Ditetapkan')throw Error('Kontrak tidak dapat diubah.');
+   next=Object.assign(stamp,{kind:'ps27wide-contract',contract:Object.assign({number:'',date:'',link:'',signer:'',status:'Konsep'},contract,rec.patch),history:old?.history||[]});
+  }
+  tx.set(ref,next);return next;
+ });wideAck(key,result);return result;
+}
+async function wideSave(keys){
+ if(wideBusy)return;
+ const all=wideDrafts(),y=yr(),scope=wideDraftScope(),todo=keys.filter(k=>all[k]);
+ if(!todo.length){toast('Tidak ada perubahan yang perlu disimpan.');return}
+ wideBusy=true;render();let ok=0;const failed=[];
+ try{
+  for(const key of todo){const rec=all[key];try{if(scope!==wideDraftScope())throw Error('Sesi atau tahun berubah.');await wideWrite(key,rec,y);if(all[key]===rec)delete all[key];delete wideErrors[key];ok++}catch(e){wideErrors[key]=e.message||String(e);failed.push(wideErrors[key])}}
+  if(scope===wideDraftScope())widePersist();
+  toast(failed.length?(ok?ok+' perubahan tersimpan; ':'')+failed.length+' belum tersimpan. '+failed[0]:ok+' perubahan terkonfirmasi tersimpan di Firestore.');
+ }finally{wideBusy=false;render()}
+}
+function wideDiscard(key){if(wideBusy||!wideDrafts()[key])return;if(!confirm('Buang draft ini dan tampilkan data server terbaru?'))return;delete wideDrafts()[key];delete wideErrors[key];widePersist();render()}
+async function wideContractAction(action){
+ if(wideBusy||!can())return;
+ if(Object.keys(wideDrafts()).length){toast('Simpan atau batalkan semua draft tahun ini sebelum mencatat atau merevisi kontrak.');return}
+ const y=yr(),d=wideState(),key=wideContractKey(y),base=wideVersion(key),active=list().filter(p=>!p.arsip&&p.psListStatus!=='Arsip'&&p.psStatus!=='Arsip');
+ const ids=[...new Set([...active.map(p=>String(p.id)),...d.rows.map(r=>String(r.programId))])];
+ wideBusy=true;render();
+ try{
+  wideReady();const db=FB.db,ref=db.collection('kwideLinks').doc(key),rowRefs=ids.flatMap(id=>[1,2,3,4].map(q=>db.collection('kwideLinks').doc(wideKey(y,id,q))));
+  const next=await db.runTransaction(async tx=>{
+   const cs=await tx.get(ref),old=cs.exists?cs.data():null;if((+old?.rev||0)!==base)throw Error('Kontrak telah diperbarui pengguna lain. Muat ulang data terbaru.');
+   const contract=Object.assign({},old?.contract||{}),history=clone(old?.history||[]),snaps=await Promise.all(rowRefs.map(r=>tx.get(r)));
+   const rows=snaps.filter(x=>x.exists).map(x=>{const r=x.data();return Object.assign({programId:r.programId,quarter:r.quarter},r.fields||{})});let nc;
+   if(action==='finalize'){
+    if(contract.status==='Ditetapkan')throw Error('Kontrak telah ditetapkan.');
+    if(!wideContractFields.every(k=>String(contract[k]||'').trim()))throw Error('Lengkapi dan simpan metadata kontrak terlebih dahulu.');
+    if(active.some(p=>!rows.some(r=>String(r.programId)===String(p.id)&&String(r.targets||'').trim()&&Number(r.targetCount)>0)))throw Error('Masih ada program aktif tanpa target output yang tersimpan.');
+    nc=Object.assign(contract,{status:'Ditetapkan',finalizedAt:new Date().toISOString(),finalizedBy:FB.auth.currentUser.email,programIds:active.map(p=>String(p.id)),snapshot:rows});
+    active.forEach(p=>tx.update(db.collection('programs').doc(String(p.id)),{psKwideContractNumber:nc.number,psKwideRecordedAt:nc.finalizedAt}));
+   }else{
+    if(contract.status!=='Ditetapkan')throw Error('Kontrak belum ditetapkan.');
+    history.push({revision:+contract.revision||1,contract:clone(contract),rows:clone(rows),archivedAt:new Date().toISOString()});
+    nc={number:'',date:'',link:'',signer:contract.signer||'',status:'Konsep',revision:(+contract.revision||1)+1,previousNumber:contract.number||''};
+   }
+   const value={kind:'ps27wide-contract',year:y,rev:base+1,contract:nc,history,updatedAt:new Date().toISOString(),updatedBy:FB.auth.currentUser.email};tx.set(ref,value);return value;
+  });wideAck(key,next);toast(action==='finalize'?'Kontrak K-Wide terkonfirmasi tercatat di Firestore.':'Revisi kontrak terkonfirmasi tersimpan. Riwayat sebelumnya dipertahankan.');
+ }catch(e){toast('Kontrak belum tersimpan: '+(e.message||String(e)))}finally{wideBusy=false;render()}
+}
+
 function wideState(){
+ if(wideCloud())wideHydrate();
  S.psWideTargets=S.psWideTargets||{};
  const y=yr(),d=S.psWideTargets[y]||(S.psWideTargets[y]={rows:[],contract:{number:'',date:'',link:'',signer:'',status:'Konsep'}});
  d.contract=d.contract||{number:'',date:'',link:'',signer:'',status:'Konsep'};
