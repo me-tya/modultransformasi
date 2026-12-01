@@ -1,0 +1,25 @@
+name: Full prechange backup 261201-MT-19
+on:
+  push:
+    branches: ['fix/261201-kwide-multiuser']
+    paths: ['.github/workflows/mt-backup-261201-mt-19.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6fbc54e2651720d2555d201cd1f6003309df7466
+      - name: Create and verify full snapshot
+        run: |
+          test "$(git rev-parse HEAD)" = "6fbc54e2651720d2555d201cd1f6003309df7466"
+          git archive --format=zip --output=261201-MT-19.zip HEAD
+          unzip -t 261201-MT-19.zip | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 261201-MT-19
+          path: 261201-MT-19.zip
+          retention-days: 90
