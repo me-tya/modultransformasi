@@ -11496,6 +11496,37 @@ function fsImportCapture(){
 }
 function fsImportReconcile(){if(!FB.ready)return;const rows=fsImportRead();if(!rows.length)return;const left=rows.filter(r=>FB.optDenied?.[r.c]||!Object.prototype.hasOwnProperty.call(FB.last,r.c)||(FB.last[r.c]?.[r.id]??null)!==r.after);if(left.length!==rows.length){fsImportWrite(left);if(!left.length)toast('Hasil impor terkonfirmasi tersimpan di Firebase.')}fsImportPaint()}
 function fsImportDownload(){const rows=fsImportRead();if(!rows.length)return;const u=URL.createObjectURL(new Blob([JSON.stringify({kind:'mt-import-outbox',version:2,project:FB.cfg.projectId,docs:rows},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='MT-Impor-Belum-Terkonfirmasi-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function fsResolveImport(r, now) {
+ const canon = v => JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,p)=>(o[p]=x[p],o),Object.create(null)):x);
+ if(now===r.after)return {after:now};
+ if(now===r.before)return {after:r.after};
+ if(r.c!=='psKka'||!/^cfg-\d{4}$/.test(r.id)||[r.before,r.after,now].some(x=>x===null))return {conflicts:['dokumen']};
+ const b=JSON.parse(r.before),l=JSON.parse(r.after),s=JSON.parse(now),missing=Symbol('missing'),conflicts=[];
+ const isObj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const equal=(a,b)=>a===missing||b===missing?a===b:canon(a)===canon(b);
+ const get=(o,k)=>Object.prototype.hasOwnProperty.call(o,k)?o[k]:missing;
+ if(![b,l,s].every(isObj))return {conflicts:['dokumen']};
+ function merge(base,local,server,path){
+  if(equal(local,base))return server;
+  if(equal(server,base)||equal(local,server))return local;
+  if([base,local,server].every(isObj)){
+   const out=Object.create(null);
+   for(const k of new Set([...Object.keys(base),...Object.keys(local),...Object.keys(server)])){
+    if(!path&&['updatedAt','updatedBy'].includes(k))continue;
+    const v=merge(get(base,k),get(local,k),get(server,k),path?path+'.'+k:k);
+    if(v!==missing)out[k]=v;
+   }
+   return out;
+  }
+  conflicts.push(path||'dokumen');return server;
+ }
+ // Metadata audit bukan perubahan nilai konfigurasi.
+ const strip=o=>Object.fromEntries(Object.entries(o).filter(([k])=>!['updatedAt','updatedBy'].includes(k)));
+ const value=merge(strip(b),strip(l),strip(s),'');
+ if(conflicts.length)return {conflicts};
+ if(equal(value,strip(s)))return {after:now};
+ return {after:canon({...value,...Object.fromEntries(['updatedAt','updatedBy'].filter(k=>Object.prototype.hasOwnProperty.call(l,k)).map(k=>[k,l[k]]))})};
+}
 async function fsImportRetry(){
  if(!FB.ready||!FB.auth?.currentUser||fsImportWorking)return;
  const key=fsImportKey(),rows=fsImportRead();if(!rows.length)return;
@@ -11504,29 +11535,44 @@ async function fsImportRetry(){
  fsImportWorking=true;fsImportPaint();
  try{
   if(fsFlushRunning)await fsFlushRunning;
-  // Limit transactions to avoid Firestore request size limits.
-  for(let i=0;i<rows.length;){
+  const blocked=[];
+  for(const r of rows){
    if(key!==fsImportKey()||!FB.ready)throw Error('Sesi berubah. Masuk kembali dengan akun yang sama.');
-   const part=[];let size=0;
-   while(i<rows.length&&part.length<50){const r=rows[i],n=(r.after||'').length+(r.before||'').length;if(part.length&&size+n>3500000)break;if(!fsImportAllowed(r.c,r.id))throw Error('Dokumen cadangan tidak valid.');part.push(r);size+=n;i++}
-   const refs=part.map(r=>FB.db.collection(r.c).doc(r.id));
-   await FB.db.runTransaction(async tx=>{const snaps=await Promise.all(refs.map(ref=>tx.get(ref)));part.forEach((r,j)=>{const now=snaps[j].exists?stab(snaps[j].data()):null;if(now!==r.before&&now!==r.after)throw Error('Konflik data server: '+r.c+'/'+r.id+'. Tidak ditimpa.')});part.forEach((r,j)=>{const now=snaps[j].exists?stab(snaps[j].data()):null;if(now===r.after)return;r.after===null?tx.delete(refs[j]):tx.set(refs[j],JSON.parse(r.after))})});
-   if(key!==fsImportKey())throw Error('Sesi berubah setelah penyimpanan.');
-   const current=fsDocs(true);
-   for(const r of part){
-    const local=current[r.c]?.[r.id],localCanon=local==null?null:stab(fsClean(local)),last=FB.last[r.c]?.[r.id]??null;
-    if(last!==r.before&&last!==r.after)continue;
-    if(localCanon!==r.before&&localCanon!==r.after)continue;
+   if(!fsImportAllowed(r.c,r.id)){blocked.push(r.c+'/'+r.id+' (tidak valid)');continue}
+   // Jangan menulis kembali draft yang sudah dikonfirmasi atau berubah sejak retry dimulai.
+   if(!fsImportRead().some(q=>q.c===r.c&&q.id===r.id&&q.before===r.before&&q.after===r.after))continue;
+   const ref=FB.db.collection(r.c).doc(r.id);
+   let result;
+   try{
+    result=await FB.db.runTransaction(async tx=>{
+     const snap=await tx.get(ref),now=snap.exists?stab(snap.data()):null,plan=fsResolveImport(r,now);
+     if(plan.conflicts)return plan;
+     if(plan.after!==now){
+      if(plan.after!==null&&new TextEncoder().encode(plan.after).length>950000)throw Error('Dokumen mendekati batas Firestore.');
+      plan.after===null?tx.delete(ref):tx.set(ref,JSON.parse(plan.after));
+     }
+     return plan;
+    });
+   }catch(e){
+    if(/resource-exhausted|unavailable|deadline-exceeded|unauthenticated|cancelled/i.test(e.code||''))throw e;
+    blocked.push(r.c+'/'+r.id+' ('+fbErr(e)+')');continue;
+   }
+   if(key!==fsImportKey()||!FB.ready)throw Error('Sesi berubah setelah penyimpanan.');
+   if(result.conflicts){blocked.push(r.c+'/'+r.id+' ['+result.conflicts.join(', ')+']');continue}
+   const current=fsDocs(true),local=current[r.c]?.[r.id],localCanon=local==null?null:stab(fsClean(local)),last=FB.last[r.c]?.[r.id]??null;
+   // Hanya ubah state lokal bila belum ada perubahan baru; listener adalah sumber data terbaru.
+   if((last===r.before||last===r.after||last===result.after)&&(localCanon===r.before||localCanon===r.after||localCanon===result.after)){
     FB.last[r.c]=FB.last[r.c]||{};
-    if(r.after===null)delete FB.last[r.c][r.id];else FB.last[r.c][r.id]=r.after;
-    const value=r.after===null?null:JSON.parse(r.after);
+    if(result.after===null)delete FB.last[r.c][r.id];else FB.last[r.c][r.id]=result.after;
+    const value=result.after===null?null:JSON.parse(result.after);
     if(FS_MAP.includes(r.c)){const k=fsMapKey(r.c,r.id);S[r.c]=S[r.c]||{};if(value===null)delete S[r.c][k];else S[r.c][k]=value}
     else if(FS_ARR.includes(r.c)){S[r.c]=S[r.c]||[];const j=S[r.c].findIndex(v=>String(v.id)===r.id);if(value===null){if(j>=0)S[r.c].splice(j,1)}else if(j>=0)S[r.c][j]=value;else S[r.c].push(value)}
     else if(r.c==='config'&&r.id==='cfg'&&value)S.cfg=value.v;
    }
-   fsImportConfirmDocs(part);
+   fsImportConfirmDocs([r]);
   }
-  toast('Cadangan impor terkonfirmasi di Firebase. Muat ulang halaman untuk membaca data terbaru.');
+  fsImportError=blocked.length?'Perlu tinjauan: '+blocked.join('; ')+'. Data server tidak ditimpa.':'';
+  toast(blocked.length?'Sebagian cadangan masih memerlukan tinjauan.':'Cadangan impor terkonfirmasi di Firebase.');
  }catch(e){fsImportError=fbErr(e);toast('Sinkronisasi cadangan belum berhasil: '+fsImportError)}
  finally{fsImportWorking=false;fsImportPaint();if(fsFlushAgain){fsFlushAgain=false;fsSchedule()}}
 }
@@ -11556,8 +11602,30 @@ async function fsFlushCore(){const cur=fsDocs(),ops=[],next={},skip=[],baseline=
  for(const c in cur){const prev=FB.last[c]||{};next[c]={};for(const id in cur[c]){if(/^__.*__$/.test(id)||!id||id==='undefined'||id==='null'||id.includes('/'))continue;const cl=fsClean(cur[c][id]),js=stab(cl);next[c][id]=js;if(prev[id]!==js){if(new TextEncoder().encode(js).length>950000){skip.push(c+'/'+id+' (ukuran '+Math.round(new TextEncoder().encode(js).length/1024)+' KB mendekati batas 1 MB)');continue}ops.push(['set',c,id,JSON.parse(js)])}}if(c!=='log')for(const id in prev)if(!(id in next[c])&&id!=='undefined'&&id!=='null'&&!/^__.*__$/.test(id))ops.push(['del',c,id])}
  const keepLast=fail=>{const blocked=new Set(fail.map(f=>f.c+'/'+f.id));for(const [op,c,id] of ops){if(blocked.has(c+'/'+id))continue;FB.last[c]=FB.last[c]||{};const now=FB.last[c][id],before=baseline[c]?.[id],desired=next[c]?.[id];if(now!==before&&now!==desired)continue;if(op==='del')delete FB.last[c][id];else FB.last[c][id]=desired}};
  const sk=skip.map(x=>{const[c,id]=x.split(' ')[0].split('/');return {c,id}});
- if(!ops.length){keepLast(sk);FB.st=skip.length?'Sebagian gagal':'Tersimpan';setDbBadge();if(skip.length)toast('Tidak tersimpan ke Firestore: '+skip.join('; '));if(FB.done){toast(skip.length?'Impor belum seluruhnya tersimpan ke Firestore. Periksa dokumen yang gagal.':FB.done+' Terkonfirmasi tersimpan ke Firestore.');FB.done='';busyOff()}return}
- const commit=async L=>{const b=FB.db.batch();L.forEach(([k,c,id,d])=>{const r=FB.db.collection(c).doc(id);k==='set'?b.set(r,d):b.delete(r)});await Promise.race([b.commit(),new Promise((_,rj)=>setTimeout(()=>rj(Object.assign(new Error('Tidak ada respons dari Firebase selama 2 menit. Kemungkinan jaringan (kantor/VPN) memblokir Firestore. Coba jaringan lain, lalu ulangi.'),{code:'timeout'})),120000))])};
+ if(!ops.length){keepLast(sk);FB.st=skip.length?'Sebagian gagal':fsImportRead().length?'Menunggu sinkronisasi':'Tersimpan';setDbBadge();if(skip.length)toast('Tidak tersimpan ke Firestore: '+skip.join('; '));if(FB.done){toast(skip.length?'Impor belum seluruhnya tersimpan ke Firestore. Periksa dokumen yang gagal.':FB.done+' Terkonfirmasi tersimpan ke Firestore.');FB.done='';busyOff()}return}
+ const commit=async L=>{
+  const pending=new Map(fsImportRead().map(r=>[r.c+'/'+r.id,r]));
+  const guarded=L.filter(([,c,id])=>pending.has(c+'/'+id)||(c==='psKka'&&/^cfg-\d{4}$/.test(id)));
+  if(guarded.length){
+   // Force per-document fallback before any write, so a conflict cannot block or repeat unrelated writes.
+   if(L.length>1)throw Object.assign(Error('Pisahkan transaksi dokumen impor'),{code:'mt-split'});
+   const [op,c,id,d]=L[0],key=c+'/'+id,desired=op==='del'?null:stab(d),p=pending.get(key);
+   if(p&&p.after!==desired)throw Error('Cadangan terdahulu untuk '+key+' perlu ditinjau sebelum perubahan baru.');
+   const r=p||{c,id,before:baseline[c]?.[id]??null,after:desired};
+   // Persist new annual configuration draft before a network write.
+   if(!p&&!fsImportStage([r]))throw Error('Cadangan lokal tidak dapat disimpan untuk '+key);
+   const ref=FB.db.collection(c).doc(id);
+   await FB.db.runTransaction(async tx=>{
+    const snap=await tx.get(ref),now=snap.exists?stab(snap.data()):null;
+    if(now===desired)return;
+    if(now!==r.before)throw Error('Konflik data server: '+key+'. Gunakan Coba sinkronkan untuk menggabungkan perubahan aman.');
+    op==='del'?tx.delete(ref):tx.set(ref,d);
+   });
+   return;
+  }
+  const b=FB.db.batch();L.forEach(([k,c,id,d])=>{const r=FB.db.collection(c).doc(id);k==='set'?b.set(r,d):b.delete(r)});
+  let timer;try{await Promise.race([b.commit(),new Promise((_,rj)=>{timer=setTimeout(()=>rj(Object.assign(new Error('Tidak ada respons dari Firebase selama 2 menit.'),{code:'timeout'})),120000)})])}finally{clearTimeout(timer)}
+ };
  const fails=[];
  try{for(let i=0;i<ops.length;i+=400){const sp=document.querySelector('.splash span:last-child');if(sp)sp.textContent='Mengunggah ke Firestore… '+Math.min(i+400,ops.length).toLocaleString('id-ID')+' dari '+ops.length.toLocaleString('id-ID')+' dokumen · jangan tutup halaman';if(FB.done)busy('Menyimpan ke Firestore…',`${Math.min(i+400,ops.length).toLocaleString('id-ID')} dari ${ops.length.toLocaleString('id-ID')} perubahan · jangan tutup halaman`,80+i/ops.length*20);const part=ops.slice(i,i+400);
    try{await commit(part)}catch(e){if(e&&/timeout|resource-exhausted|unavailable|deadline-exceeded|unauthenticated|cancelled/i.test(e.code||''))throw e;
@@ -11565,7 +11633,7 @@ async function fsFlushCore(){const cur=fsDocs(),ops=[],next={},skip=[],baseline=
     for(const op of part){try{await commit([op])}catch(e2){if(e2&&/timeout|resource-exhausted|unavailable|deadline-exceeded|unauthenticated|cancelled/i.test(e2.code||''))throw e2;fails.push({c:op[1],id:op[2],msg:fbErr(e2)})}}}}
   keepLast(fails.concat(sk));const bad=fails.map(f=>f.c+'/'+f.id+' — '+f.msg).concat(skip);
   if(bad.length){FB.st='Sebagian gagal';FB.err=bad.join('; ');console.warn('Firestore: dokumen gagal disimpan',fails,skip);toast('Sebagian besar perubahan tersimpan, tetapi '+bad.length+' dokumen gagal: '+bad.slice(0,2).join('; ')+(bad.length>2?' …':''))}
-  else{FB.st='Tersimpan ke Firestore';FB.err=''}
+  else{FB.st=fsImportRead().length?'Menunggu konfirmasi Firebase':'Tersimpan ke Firestore';FB.err=''}
   if(FB.done){const m=FB.done;FB.done='';busyOff();toast(bad.length?'Impor belum seluruhnya tersimpan ke Firestore. Periksa cadangan dan dokumen yang gagal.':m+' Terkonfirmasi tersimpan ke Firestore.')}}
  catch(e){FB.st='Gagal menyimpan';FB.err=fbErr(e);if(FB.done){FB.done='';busyOff()}toast('Gagal menyimpan ke Firestore: '+FB.err)}setDbBadge()}
 function applyCol(c,docs){FB.last[c]=FB.last[c]||{};let changed=false;
