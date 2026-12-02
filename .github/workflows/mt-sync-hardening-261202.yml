@@ -7,6 +7,7 @@ on:
       - 'project-selection-workflow-2027.js'
       - 'project-selection-workflow-2027.css'
       - 'tests/mt-sync-hardening.test.cjs'
+      - 'tests/mt-sync-hardening.emu.mjs'
       - '.github/workflows/mt-sync-hardening-261202.yml'
 permissions:
   contents: read
@@ -22,6 +23,23 @@ jobs:
         run: |
           node --check project-selection-workflow-2027.js
           node --test tests/mt-sync-hardening.test.cjs
+  emulator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install isolated emulator tooling
+        run: npm i --no-save firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10
+      - name: Run actual Firestore transactions on local emulator
+        run: |
+          echo '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"port":8080},"ui":{"enabled":false}}}' > firebase.json
+          npx firebase emulators:exec --only firestore --project demo-mt "node tests/mt-sync-hardening.emu.mjs"
   regression:
     runs-on: ubuntu-latest
     steps:

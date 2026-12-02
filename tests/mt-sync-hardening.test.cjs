@@ -95,3 +95,11 @@ test('K-Wide program-quarter transactions isolate programs, reject stale rev and
  await assert.rejects(ctx.wideWrite('A-1',row('A',0,'stale'),2027),/Konflik/);assert.equal(server['A-1'].fields.targets,'Target A');
  server['contract-2027']={contract:{status:'Ditetapkan'}};await assert.rejects(ctx.wideWrite('A-1',row('A',1,'locked'),2027),/Kontrak sudah ditetapkan/);
 });
+test('All classic inline JavaScript blocks parse before deployment',()=>{
+ let count=0;
+ for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)){
+  if(/\bsrc\s*=/i.test(m[1])||(/\btype\s*=/i.test(m[1])&&!/type\s*=\s*["'](?:text|application)\/javascript["']/i.test(m[1])))continue;
+  new vm.Script(m[2]);count++;
+ }
+ assert(count>0);
+});
