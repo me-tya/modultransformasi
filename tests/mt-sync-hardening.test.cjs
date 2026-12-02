@@ -18,7 +18,7 @@ function env(server,base,local,{quotaAt=0,onRead}={}){
  },batch:()=>{throw Error('unexpected unguarded batch')}};
  const context=vm.createContext({FB:{db,last:map(base),ready:true,bootstrapping:false},ME:{role:'PMOK',email:'a@kemenkeu.go.id'},fsDocs:()=>cp(local),stab:canon,fsClean:x=>x,
   fsImportRead:()=>cp(rows),fsImportWrite:x=>{rows=cp(x);return true},fsImportStage:x=>{for(const r of x){if(rows.some(q=>q.c===r.c&&q.id===r.id&&q.after!==r.after))return false;rows.push(cp(r))}return true},
-  fsImportAllowed:(c,id)=>c!=='log'&&!(c==='kwideLinks'&&id.startsWith('ps27wide-')),TextEncoder,document:{querySelector:()=>null},busy:()=>{},busyOff:()=>{},toast:x=>alerts.push(x),setDbBadge:()=>{},fbErr:e=>e.message,fsQueueRecovery:e=>recovery.push(e.code),console:{warn:()=>{}},Date,setTimeout,clearTimeout,fsLastAck:null});
+  fsImportAllowed:(c,id)=>c!=='log'&&!(c==='kwideLinks'&&id.startsWith('ps27wide-')),TextEncoder,document:{querySelector:()=>null},busy:()=>{},busyOff:()=>{},toast:x=>alerts.push(x),setDbBadge:()=>{},fbErr:e=>e.message,fsQueueRecovery:e=>recovery.push(e.code),console:{warn:()=>{}},Date,setTimeout,clearTimeout,fsLastAck:null,fsBlocked:new Map(),fsDeferred:new Map()});
  vm.runInContext(part('function fsSkipDirect(c,id)','function applyCol(c,docs)'),context);
  return {context,flush:()=>context.fsFlushCore(),get rows(){return cp(rows)},get reads(){return reads},get writes(){return writes},alerts,recovery}
 }
@@ -61,4 +61,37 @@ test('Snapshot preserves pending draft but advances actual server baseline',()=>
 test('Monitoring, cache opt-in, reconnect and K-Wide independent saves are wired',()=>{
  assert.match(html,/onclick="fsMonitor\(\)"/);assert.match(html,/enablePersistence\(\{synchronizeTabs:true\}\)/);assert.match(html,/mt-fs-cache-trusted/);assert.match(html,/addEventListener\('online'/);assert.match(html,/snap\.docChanges\(\)/);assert.match(html,/fsQuota\(e\)/);
  const kw=fs.readFileSync('project-selection-workflow-2027.js','utf8');assert.match(kw,/async function wideWrite/);assert.match(kw,/db\.runTransaction/);assert.match(kw,/rec\.base/);assert.match(kw,/async function wideSave/);assert.match(kw,/sessionStorage\.setItem\(wideDraftScope/);
+});
+test('Conflict does not consume more reads on an unrelated later save',async()=>{
+ const base={programs:{A:{id:'A',name:'old'}}},server=cp(base),local=cp(base);server.programs.A.name='remote';local.programs.A.name='local';
+ const a=env(server,base,local);await a.flush();assert.equal(a.reads,1);await a.flush();assert.equal(a.reads,1);assert.equal(a.rows.length,1);assert.equal(server.programs.A.name,'remote');
+});
+test('A newer local draft staged during network write survives acknowledgement',async()=>{
+ const base={programs:{A:{id:'A',name:'old'}}},server=cp(base),local=cp(base);local.programs.A.name='first';let once=true;
+ const a=env(server,base,local,{onRead:async (_,ctx)=>{if(!once)return;once=false;local.programs.A.name='second';const rows=ctx.fsImportRead();rows[0].after=canon(local.programs.A);ctx.fsImportWrite(rows)}});
+ await a.flush();assert.equal(server.programs.A.name,'first');assert.equal(a.rows.length,1);assert.equal(a.rows[0].before,canon({id:'A',name:'first'}));assert.equal(a.rows[0].after,canon(local.programs.A));
+ await a.flush();assert.equal(server.programs.A.name,'second');assert.equal(a.rows.length,0);
+});
+test('Session change during transaction aborts before writing',async()=>{
+ const base={programs:{A:{id:'A',name:'old'}}},server=cp(base),local=cp(base);local.programs.A.name='new';
+ const a=env(server,base,local,{onRead:async (_,ctx)=>{ctx.FB.sessionEpoch=1}});
+ await a.flush();assert.equal(server.programs.A.name,'old');assert.equal(a.writes,0);assert.equal(a.rows.length,1);
+});
+test('Transient retry can be deferred while retry is running; quota pauses retries',()=>{
+ const ctx=vm.createContext({FB:{auth:{currentUser:{email:'a@kemenkeu.go.id'}},ready:true},ME:{email:'a@kemenkeu.go.id'},navigator:{onLine:true},window:{addEventListener:()=>{}},setTimeout:(fn,ms)=>({fn,ms}),clearTimeout:()=>{}});
+ vm.runInContext(part('var fsRetryTimer=','function fsMonitor(){'),ctx);
+ ctx.fsRetryBusy=true;ctx.fsQueueRecovery({code:'unavailable'});assert.equal(ctx.fsRetryDeferredError.code,'unavailable');ctx.fsRetryBusy=false;ctx.fsQueueRecovery(ctx.fsRetryDeferredError);assert.equal(ctx.fsRetryTimer.ms,5000);
+ ctx.fsQueueRecovery({code:'resource-exhausted'});assert.match(ctx.fsPause,/Kuota habis/);assert.equal(ctx.fsRetryTimer,null);
+});
+test('K-Wide program-quarter transactions isolate programs, reject stale rev and respect finalized contract',async()=>{
+ const source=fs.readFileSync('project-selection-workflow-2027.js','utf8'),i=source.indexOf('async function wideWrite('),j=source.indexOf('async function wideSave(',i);
+ assert(i>=0&&j>i);
+ const server={},prog=[{id:'A'},{id:'B'}],db={collection:c=>({doc:id=>({c,id})}),runTransaction:async fn=>{const ops=[];const ret=await fn({get:async r=>({exists:!!server[r.id],data:()=>cp(server[r.id])}),set:(r,d)=>ops.push([r.id,cp(d)])});for(const [id,d] of ops)server[id]=d;return ret}};
+ const ctx=vm.createContext({FB:{db,auth:{currentUser:{email:'a@kemenkeu.go.id',uid:'a'}}},wideReady:()=>{},wideContractKey:y=>'contract-'+y,wideAck:()=>{},list:()=>prog,can:()=>true,quarterEnd:()=> '2027-03-31',wideValidate:()=>{},Date});
+ vm.runInContext(source.slice(i,j),ctx);
+ const row=(id,base,targets)=>({kind:'row',programId:id,quarter:1,base,patch:{targets,targetCount:'1'}});
+ await ctx.wideWrite('A-1',row('A',0,'Target A'),2027);await ctx.wideWrite('B-1',row('B',0,'Target B'),2027);
+ assert.equal(server['A-1'].fields.targets,'Target A');assert.equal(server['B-1'].fields.targets,'Target B');
+ await assert.rejects(ctx.wideWrite('A-1',row('A',0,'stale'),2027),/Konflik/);assert.equal(server['A-1'].fields.targets,'Target A');
+ server['contract-2027']={contract:{status:'Ditetapkan'}};await assert.rejects(ctx.wideWrite('A-1',row('A',1,'locked'),2027),/Kontrak sudah ditetapkan/);
 });

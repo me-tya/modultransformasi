@@ -458,10 +458,10 @@ function wideValidate(fields){for(const k of ['targetCount','actualCount'])if(fi
 function wideReady(){if(!FB.ready||!FB.db||!FB.auth?.currentUser)throw Error('Firestore belum tersambung. Draft tetap di tab ini.')}
 function wideAck(key,value){S.kwideLinks=S.kwideLinks||{};if(wideVersion(key)<=value.rev)S.kwideLinks[key]=value;wideHydrate()}
 async function wideWrite(key,rec,y){
- wideReady();const db=FB.db,ref=db.collection('kwideLinks').doc(key),cr=db.collection('kwideLinks').doc(wideContractKey(y));
+ wideReady();const db=FB.db,uid=FB.auth.currentUser.uid,epoch=FB.sessionEpoch,check=()=>{if(FB.auth?.currentUser?.uid!==uid||FB.sessionEpoch!==epoch)throw Error('Sesi berubah. Draft lama dipertahankan.')},ref=db.collection('kwideLinks').doc(key),cr=db.collection('kwideLinks').doc(wideContractKey(y));
  const result=await db.runTransaction(async tx=>{
   const snap=await tx.get(ref),old=snap.exists?snap.data():null,ct=rec.kind==='row'?await tx.get(cr):snap;
-  if((+old?.rev||0)!==rec.base)throw Error('Konflik: data telah diubah pengguna lain. Draft Anda tidak ditimpa. Periksa data terbaru sebelum mengulang.');
+  check();if((+old?.rev||0)!==rec.base)throw Error('Konflik: data telah diubah pengguna lain. Draft Anda tidak ditimpa. Periksa data terbaru sebelum mengulang.');
   const contract=ct.exists?ct.data().contract||{}:{},stamp={rev:rec.base+1,year:y,updatedBy:FB.auth.currentUser.email,updatedAt:new Date().toISOString()};
   let next;
   if(rec.kind==='row'){
@@ -475,8 +475,8 @@ async function wideWrite(key,rec,y){
    if(!can()||contract.status==='Ditetapkan')throw Error('Kontrak tidak dapat diubah.');
    next=Object.assign(stamp,{kind:'ps27wide-contract',contract:Object.assign({number:'',date:'',link:'',signer:'',status:'Konsep'},contract,rec.patch),history:old?.history||[]});
   }
-  tx.set(ref,next);return next;
- });wideAck(key,result);return result;
+  check();tx.set(ref,next);return next;
+ });check();wideAck(key,result);return result;
 }
 async function wideSave(keys){
  if(wideBusy)return;
