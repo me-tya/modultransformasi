@@ -1,0 +1,25 @@
+name: Full prechange backup 261202-MT-22
+on:
+  push:
+    branches: [fix/annual-portfolio-261202]
+    paths: ['.github/workflows/mt-backup-261202-mt-22.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 03d586022a4d9882999e3f58b3e428ae01fd7ced
+          fetch-depth: 0
+      - run: |
+          test "$(git rev-parse HEAD)" = "03d586022a4d9882999e3f58b3e428ae01fd7ced"
+          git archive --format=zip --output=261202-MT-22.zip HEAD
+          unzip -t 261202-MT-22.zip | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 261202-MT-22
+          path: 261202-MT-22.zip
+          retention-days: 90
