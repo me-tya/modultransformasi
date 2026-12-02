@@ -11576,6 +11576,49 @@ async function fsImportRetry(){
  }catch(e){fsImportError=fbErr(e);toast('Sinkronisasi cadangan belum berhasil: '+fsImportError)}
  finally{fsImportWorking=false;fsImportPaint();if(fsFlushAgain){fsFlushAgain=false;fsSchedule()}}
 }
+async function fsImportReviewCfg(){
+ if(!FB.ready||fsImportWorking)return;
+ const key=fsImportKey(),r=fsImportRead().find(q=>q.c==='psKka'&&/^cfg-\d{4}$/.test(q.id));
+ if(!r)return;
+ fsImportWorking=true;fsImportPaint();
+ try{
+  if(fsFlushRunning)await fsFlushRunning;
+  if(key!==fsImportKey()||!FB.ready)throw Error('Sesi berubah.');
+  const ref=FB.db.collection(r.c).doc(r.id),snap=await ref.get({source:'server'}),now=snap.exists?stab(snap.data()):null;
+  const plan=fsResolveImport(r,now);
+  if(!plan.conflicts){toast('Perubahan dapat digabungkan. Klik Coba sinkronkan.');return}
+  const old=document.getElementById('mt-sync-review-cfg');if(old)old.remove();
+  const dlg=document.createElement('dialog');dlg.id='mt-sync-review-cfg';dlg.style.cssText='width:min(900px,94vw);max-height:85vh;overflow:auto;border:1px solid #dbe2ec;border-radius:12px;padding:20px;color:#152033;font:inherit;box-shadow:0 12px 50px #142b5040';
+  const add=(tag,txt,parent=dlg)=>{const el=document.createElement(tag);el.textContent=txt;parent.appendChild(el);return el};
+  add('h2','Tinjau konflik konfigurasi '+r.id.slice(4));add('p','Perubahan pada '+plan.conflicts.join(', ')+'. Tidak ada data yang ditimpa otomatis. Bandingkan kedua versi sebelum memilih.');
+  const grid=add('div','');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px';
+  for(const [label,raw] of [['Cadangan browser',r.after],['Data server terbaru',now]]){const col=add('div','',grid);add('strong',label,col);const pre=add('pre',raw===null?'Dokumen tidak ada':JSON.stringify(JSON.parse(raw),null,2),col);pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto;background:#f2f4f8;padding:12px;border-radius:8px;font-size:12px'}
+  const actions=add('div','');actions.style.cssText='display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px';
+  const button=(label,fn)=>{const b=add('button',label,actions);b.type='button';b.className='btn btn-sm';b.onclick=fn;return b};
+  button('Tutup',()=>dlg.close());button('Unduh cadangan JSON',fsImportDownload);
+  const use=button('Pertahankan versi server',async()=>{
+   if(fsImportWorking)return;
+   if(!confirm('Cadangan konfigurasi ini akan diunduh terlebih dahulu. Versi server dipertahankan dan draft konflik dihapus dari antrean browser ini. Lanjutkan?'))return;
+   fsImportWorking=true;use.disabled=true;fsImportPaint();
+   try{
+    if(fsFlushRunning)await fsFlushRunning;
+    if(key!==fsImportKey()||!FB.ready)throw Error('Sesi berubah.');
+    const latest=await ref.get({source:'server'}),actual=latest.exists?stab(latest.data()):null;
+    if(actual!==now)throw Error('Versi server berubah. Tutup dan tinjau ulang.');
+    if(!fsImportRead().some(q=>q.c===r.c&&q.id===r.id&&q.before===r.before&&q.after===r.after))throw Error('Cadangan berubah. Tinjau ulang.');
+    const local=S.psKka?.[r.id],localCanon=local==null?null:stab(fsClean(local)),last=FB.last.psKka?.[r.id]??null;
+    if(![r.before,r.after,now,last].includes(localCanon))throw Error('Ada perubahan lokal baru. Jangan buang perubahan tersebut.');
+    fsImportDownload();
+    S.psKka=S.psKka||{};FB.last.psKka=FB.last.psKka||{};
+    if(now===null){delete S.psKka[r.id];delete FB.last.psKka[r.id]}else{S.psKka[r.id]=JSON.parse(now);FB.last.psKka[r.id]=now}
+    fsImportConfirmDocs([r]);MODC=null;WIDX=null;dlg.close();toast('Versi server dipertahankan. Cadangan konflik diunduh. Buka ulang menu untuk melihat pengaturan terbaru.');
+   }catch(e){toast('Konflik belum diselesaikan: '+fbErr(e))}
+   finally{fsImportWorking=false;use.disabled=false;fsImportPaint();if(fsFlushAgain){fsFlushAgain=false;fsSchedule()}}
+  });
+  dlg.addEventListener('close',()=>dlg.remove(),{once:true});document.body.appendChild(dlg);dlg.showModal();
+ }catch(e){toast('Tidak dapat meninjau konfigurasi: '+fbErr(e))}
+ finally{fsImportWorking=false;fsImportPaint();if(fsFlushAgain){fsFlushAgain=false;fsSchedule()}}
+}
 function fsImportPaint(){
  if(!document.body)return;
  const rows=fsImportRead();let el=document.getElementById('mt-import-sync-pending');
@@ -11589,7 +11632,7 @@ function fsImportPaint(){
  const x=document.createElement('button');x.type='button';x.textContent='×';x.title='Ciutkan';x.setAttribute('aria-label','Ciutkan pemberitahuan');x.style.cssText='position:absolute;right:6px;top:4px;border:0;background:none;color:#795000;font-size:18px;line-height:1;cursor:pointer;padding:2px 6px';x.onclick=e=>{e.stopPropagation();try{sessionStorage.setItem('mt_import_mini','1')}catch(_){}fsImportPaint()};el.appendChild(x);
  const t=document.createElement('div');t.style.fontWeight='700';t.textContent=rows.length+' dokumen impor belum terkonfirmasi Firebase';el.appendChild(t);
  const msg=document.createElement('div');msg.style.margin='4px 0';msg.textContent=fsImportError||'Cadangan tersimpan pada browser dan akun ini. Sinkronkan atau unduh sebelum menutup halaman.';el.appendChild(msg);
- for(const [label,fn] of [['Unduh cadangan JSON',fsImportDownload],['Coba sinkronkan',fsImportRetry]]){const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent=label;b.disabled=fsImportWorking;b.style.marginRight='6px';b.onclick=fn;el.appendChild(b)}
+ for(const [label,fn] of [['Unduh cadangan JSON',fsImportDownload],['Coba sinkronkan',fsImportRetry],...(rows.some(r=>r.c==='psKka'&&/^cfg-\d{4}$/.test(r.id))?[['Tinjau konflik',fsImportReviewCfg]]:[])]){const b=document.createElement('button');b.type='button';b.className='btn btn-sm';b.textContent=label;b.disabled=fsImportWorking;b.style.marginRight='6px';b.onclick=fn;el.appendChild(b)}
 }
 
 function fsSchedule(){if(!FB.on||!FB.ready)return;clearTimeout(FB.timer);FB.st='Menyimpan…';setDbBadge();FB.timer=setTimeout(fsFlush,500)}
