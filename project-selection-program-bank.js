@@ -57,6 +57,8 @@ function syncProgramStatuses(){
  let changed=false;
  (S.programs||[]).forEach(p=>{
   const historic=isHistoricTkd2026(p),approved=approvedClosure(p);
+   // Correct only editable imported ISTK records with an explicit official ISTK code.
+   if(+p.psYear>=2027&&p.psImport&&isConcept(p)&&canManage(p)&&/^ISTK\s*\d/i.test(String(p.kodeResmi||p.kode||'').trim())&&(!p.jenis||p.jenis==='Lainnya')){p.jenis='ISTK';changed=true;}
   if(historic&&!p.psHistoricalTkdBackfill){
    p.psHistoricalTkdBackfill='TKD-TW1-2026';p.psHistoricalClosedYear=2026;p.psArchivePeriod='TW I 2026';
    p.psArchiveReason='Penutupan TKD TW I 2026 (penyesuaian histori berdasarkan konfirmasi pengguna).';
@@ -243,7 +245,7 @@ function usulan(){
  const b=store(),tab=b.tab;
  return '<div class="psbank-subhead"><nav class="psbank-subtabs" role="tablist" aria-label="Usulan Program">'+
  [['bank','Riwayat Program'],['detail','Usulan Program'],['portfolio','Buat Dokumen Portofolio']].map(t=>'<button type="button" class="'+(tab===t[0]?'on':'')+'" data-bank-tab="'+t[0]+'" title="'+E(helpInfo[t[0]])+'">'+t[1]+(t[0]==='detail'?' <b>'+active().length+'</b>':'')+'</button>').join('')+
- '</nav>'+(tab!=='portfolio'?(typeof MT_TABSEARCH==='function'?MT_TABSEARCH:()=>'')('ps-usulan',b.search,tab==='bank'?'Cari nama program, kode atau UIC...':'Cari nama program, kode atau UIC...'):(typeof MT_TABSEARCH_PH==='function'?MT_TABSEARCH_PH():''))+(tab==='detail'?'<div class="psbank-headbtns"><button class="btn" data-bank-import title="Impor usulan program dan Charter Program dari Excel (template Impor Usulan Program)">↑ Impor Program</button><button class="btn pri" data-bank-new>+ Tambah Program Baru</button></div>':'')+'</div>'+
+ '</nav>'+(tab!=='portfolio'?(typeof MT_TABSEARCH==='function'?MT_TABSEARCH:()=>'')('ps-usulan',b.search,tab==='bank'?'Cari nama program, kode atau UIC...':'Cari nama program, kode atau UIC...'):(typeof MT_TABSEARCH_PH==='function'?MT_TABSEARCH_PH():''))+(tab==='detail'?'<div class="psbank-headbtns"><button class="btn" data-bank-carry-history title="Pilih program dari Riwayat Program untuk carry over manual">Carry Over Program</button><button class="btn" data-bank-import title="Impor usulan program dan Charter Program dari Excel (template Impor Usulan Program)">↑ Impor Program</button><button class="btn pri" data-bank-new>+ Tambah Program Baru</button></div>':'')+'</div>'+
  (tab==='bank'?bank():tab==='portfolio'?(Docs.portfolioBuilder?.(active())||'<div class="psbank-card">Fitur dokumen portofolio belum tersedia.</div>'):detail());
 }
 const EDIT_FIELDS={
@@ -277,7 +279,7 @@ function editForm(p,tab,y=year()){
   return '<article class="psbank-paper psbank-paper-edit" data-bank-inline-edit="true">'+head+
    '<div class="psbank-paper-body">'+form.map(([key,label])=>
    '<div class="psbank-paper-row psbank-paper-editrow"><b>'+E(label)+'</b>'+
-   (key==='jenis'?'<select data-bank-editfield="jenis" aria-label="'+E(label)+'"><option '+(value(key,label)==='Berkelanjutan'?'selected':'')+'>Berkelanjutan</option><option '+(value(key,label)==='Tematik'?'selected':'')+'>Tematik</option></select>':
+   (key==='jenis'?'<select data-bank-editfield="jenis" aria-label="'+E(label)+'"><option '+(value(key,label)==='ISTK'?'selected':'')+'>ISTK</option><option '+(value(key,label)==='Berkelanjutan'?'selected':'')+'>Berkelanjutan</option><option '+(value(key,label)==='Tematik'?'selected':'')+'>Tematik</option><option '+(value(key,label)==='Lainnya'?'selected':'')+'>Lainnya</option></select>':
    '<textarea rows="'+(['nama','kodeResmi','uic','sponsor','psFinancialEstimate'].includes(key)?1:3)+'" data-bank-editfield="'+key+'" aria-label="'+E(label)+'">'+E(value(key,label))+'</textarea>')+
    '</div>').join('')+'</div><div class="psbank-paper-foot"><span>Mode Ubah · seluruh teks lama dipertahankan</span><span>Tahun '+y+'</span></div></article>';
  }
@@ -498,7 +500,7 @@ function onClick(ev){
  if(Scope.click(ev))return;
  if(Docs.portfolioClick?.(ev))return;
  if(Docs.click(ev,current()))return;
- const b=store(),btn=ev.target.closest('[data-bank-delete],[data-bank-tab],[data-bank-preview],[data-bank-add],[data-bank-work],[data-bank-map],[data-bank-doc],[data-bank-edit-doc],[data-bank-upload],[data-bank-wtab],[data-bank-row],[data-bank-detailrow],[data-bank-new],[data-bank-bulk],[data-bank-closework],[data-bank-page-step],[data-bank-detail-page-step]');
+ const b=store(),btn=ev.target.closest('[data-bank-delete],[data-bank-tab],[data-bank-preview],[data-bank-add],[data-bank-work],[data-bank-map],[data-bank-doc],[data-bank-edit-doc],[data-bank-upload],[data-bank-wtab],[data-bank-row],[data-bank-detailrow],[data-bank-new],[data-bank-carry-history],[data-bank-bulk],[data-bank-closework],[data-bank-page-step],[data-bank-detail-page-step]');
  if(!btn)return;
  if(btn.dataset.bankDelete){const p=get(btn.dataset.bankDelete);if(p)deleteConcept(p);return}
  if(btn.dataset.bankPageStep){b.bankPage=Math.max(1,(+b.bankPage||1)+Number(btn.dataset.bankPageStep));saveUI();return}
@@ -514,6 +516,7 @@ function onClick(ev){
  if(btn.dataset.bankMap){state().prog=btn.dataset.bankMap;Scope.bank().target=btn.dataset.bankMap;state().tab='mapping';saveUI();return}
  if(btn.dataset.bankRow){if(!ev.target.closest('input,button,select,textarea,label'))showPreview(btn.dataset.bankRow);return}
  if(btn.dataset.bankDetailrow){if(!ev.target.closest('input,button,select,textarea,label')){const p=get(btn.dataset.bankDetailrow);if(p)showPreview(String(p.id)+':'+year())}return}
+ if(btn.hasAttribute('data-bank-carry-history')){b.tab='bank';b.filterYear=String(year()-1);b.bankPage=1;b.search='';b.check=[];saveUI();return}
  if(btn.hasAttribute('data-bank-new')){I.programModal(null);return}
  if(btn.hasAttribute('data-bank-bulk')){bulk();return}
  if(btn.hasAttribute('data-bank-closework')){b.workspace='';saveUI();return}
