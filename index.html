@@ -4697,7 +4697,7 @@ ACT.ftog=()=>{S.ui.fopen=S.ui.fopen===1?0:1;save();window.FCAR_ANIM=1;try{render
 ACT.freset=()=>{S.ui.wbk='';S.ui.prog='';S.ui.unit='';S.ui.pr='all';S.ui.umode='up';S.ui.umodeL='';S.ui.wcm='';S.ui.wth='';S.ui.wst='';S.ui.lvn=10;S.ui.lvm='sd';S.ui.portoF={};S.ui.wbsProject='';S.ui.planYear='year';S.ui.seg='';S.ui.crseg='';S.ui.mseg='all';S.ui.rf='';S.ui.rstatus='';S.ui.rrisk='';Object.keys(PG).forEach(x=>PG[x]=0);save();render()};
 const twSel=()=>S.ui.tw||(S.ui.tw===0?0:4);
 function unitMatch(it,u,mode){if(!u)return true;mode=mode||'ue';if(mode==='ue')return (it.ue||[]).includes(u);const U=unitsOf(uicU(it)).includes(u),P=unitsOf(it.d).includes(u);return mode==='u'?U:mode==='p'?P:U||P}
-function wbsFilt(o={}){const y=S.ui.tahun,pr=S.ui.prog,u=curUnit();return S.wbs.filter(w=>!w.arsip&&yrOf(w)===y&&(!pr||w.prog===pr)&&unitMatch(w,u,o.mode))}
+function wbsFilt(o={}){const y=S.ui.tahun,pr=S.ui.prog,u=curUnit(),ok=psYearOn(y)?pmoYearAkr(y):null;return S.wbs.filter(w=>!w.arsip&&yrOf(w)===y&&(!ok||ok.has(w.prog))&&(!pr||w.prog===pr)&&unitMatch(w,u,o.mode))}
 
 /* ======================== BERANDA ======================== */
 function viewHome(tk){const h=new Date().getHours();const salam=h<11?'Selamat pagi':h<15?'Selamat siang':h<18?'Selamat sore':'Selamat malam';
@@ -4756,7 +4756,7 @@ const thShort=t=>{if(!t)return '';const m=/\(([^)]+)\)/.exec(t.nama||'');if(m)re
 function dxTw(){const P=per();if(P.tw)return +P.tw;const y=+S.ui.tahun,ty=+TODAY.slice(0,4);return y<ty?4:y>ty?1:Math.ceil(+TODAY.slice(5,7)/3)}
 function dxItems(){return wbsFilt({mode:'ue'})}
 /* Kelompokkan item WBS menjadi modul (proyek WBS L4) per program */
-function dxModules(items){const out=[];const progs=progVis().filter(p=>!S.ui.prog||p.akr===S.ui.prog);
+function dxModules(items){const out=[];const progs=progVis().filter(p=>(!psYearOn(S.ui.tahun)||pmoYearOk(p,S.ui.tahun))&&(!S.ui.prog||p.akr===S.ui.prog));
  progs.forEach(p=>{const g={};items.filter(w=>w.prog===p.akr).forEach(w=>{const core=p.akr==='CORE'&&/pengembangan integrated core system apbn kemenkeu/i.test(w.p[2]||'')&&w.p[3];const name=core?w.p[3]:(w.p[2]||w.p[1]||'(tanpa kelompok)');const sub=core?(w.p[4]||w.p[5]||''):(w.p[3]||'');const e=g[name]||(g[name]={n:name,a:[],subs:{}});e.a.push(w);if(sub&&sub!==name){(e.subs[sub]=e.subs[sub]||[]).push(w)}});
   const mods=Object.values(g).map(m=>Object.assign(m,{p,x:pgStat(m.a)}));if(mods.length)out.push({p,mods})});return out}
 const dxIsCM=t=>t&&t.kel===TK[2];
@@ -4838,7 +4838,7 @@ function dxAttn(items){const n=dxTw(),M=n*3,G=dxModules(items);const mods=[].con
 ACT.dxUnit=el=>{const u=el.dataset.v,P=per(),items=dxItems().filter(w=>(w.ue||[]).includes(u)&&inP(w,P));const body=`<p class="s" style="margin:0 0 8px">${items.length} item jatuh tempo pada ${esc(P.lab)} untuk ${esc(u)}.</p>`+dxItemRows(items.sort((a,b)=>String(a.f).localeCompare(String(b.f))),P.b);modal(`<span class="exh">${esc(u)} · ${esc(P.lab)}</span>`,body,null,null,{cancel:'Tutup',size:'wide'})};
 ACT.dxDue=()=>{const P=per(),items=dxItems().filter(w=>inP(w,P)&&w.w&&!doneAt(w,P.b));modal(`<span class="exh">Item belum selesai · ${esc(P.lab)}</span>`,dxItemRows(items.sort((a,b)=>String(a.f).localeCompare(String(b.f))),P.b),null,null,{cancel:'Tutup',size:'wide'})};
 function viewDash(){const P=per();const items=wbsFilt({mode:'ue'});
- const progs=progVis().filter(p=>!S.ui.prog||p.akr===S.ui.prog);const tot=sumP(items,P);
+ const progs=progVis().filter(p=>(!psYearOn(S.ui.tahun)||pmoYearOk(p,S.ui.tahun))&&(!S.ui.prog||p.akr===S.ui.prog));const tot=sumP(items,P);
  const dueItems=items.filter(w=>inP(w,P)&&w.w);const done=dueItems.filter(w=>doneAt(w,P.b)).length;
  const ms=mods().filter(m=>(!S.ui.prog||m.prog===S.ui.prog)&&(!curUnit()||m.uicUnits.includes(curUnit())));const idx=ms.map(m=>idxMod(m.kode)).filter(x=>x!=null);const ad=ms.map(m=>adoptMod(m.kode)).filter(x=>x&&x.p!=null);
  const im=implRows(s=>ms.some(m=>m.kode===s.modul));
@@ -4870,12 +4870,13 @@ function psYearOn(y){return +y>=PS_FIRST_YEAR}
 function pmoAllWbsRaw(){return S.wbs.filter(w=>!w.arsip&&(VIEW==='pmo-wbsplan'&&planAll()||yrOf(w)===S.ui.tahun))}
 function pmoYearOk(p,y){y=+y;if(p.psDraft)return false;
  if(psYearOn(y))return +p.psYear===y&&p.psStatus==='Ditetapkan';
+ if(p.psYear)return +p.psYear===y;
  const ys=String(p.periode||'').match(/20\d{2}/g)||[],y0=+p.mulai||+(ys[0]||0),y1=+(ys[ys.length-1]||0)||y0;
  return (y0&&y>=y0&&y<=(y1||y0))||S.wbs.some(w=>!w.arsip&&w.prog===p.akr&&yrOf(w)===y)}
 function pmoYearAkr(y){return new Set((S.programs||[]).filter(p=>pmoYearOk(p,y)).map(p=>p.akr))}
-function pmoAllWbs(){const raw=pmoAllWbsRaw();if(VIEW==='pmo-wbsplan')return raw; /* Susun WBS tetap menampilkan semua item agar dapat ditinjau */if(!psYearOn(S.ui.tahun))return raw;const ok=pmoYearAkr(+S.ui.tahun);return raw.filter(w=>ok.has(w.prog))}
+function pmoAllWbs(){const raw=pmoAllWbsRaw();if(!psYearOn(S.ui.tahun))return raw;const ok=pmoYearAkr(+S.ui.tahun);return raw.filter(w=>ok.has(w.prog))}
 /* Item WBS bertanggal tahun berjalan milik program yang tidak ditetapkan untuk tahun itu (mis. program multiyears lama yang tidak masuk ISTK). */
-function pmoOrphanWbs(){if(!psYearOn(S.ui.tahun))return [];const ok=pmoYearAkr(+S.ui.tahun);return S.wbs.filter(w=>!w.arsip&&yrOf(w)===+S.ui.tahun&&!ok.has(w.prog))}
+function pmoOrphanWbs(){if(!psYearOn(S.ui.tahun))return [];const y=+S.ui.tahun,ok=pmoYearAkr(y);return S.wbs.filter(w=>{if(w.arsip||yrOf(w)!==y||ok.has(w.prog))return false;const p=(S.programs||[]).find(p=>p.akr===w.prog);return !p||+p.psYear===y})}
 function pmoScopedWbs(period=true){const P=per();return pmoAllWbs().filter(w=>(!S.ui.prog||w.prog===S.ui.prog)&&unitMatch(w,curUnit(),umOf())&&(!period||VIEW==='pmo-wbsplan'&&planAll()||inP(w,P)))}
 function pmoProgramList(ignoreProgram=false){const y=+S.ui.tahun,u=curUnit(),mode=umOf();return progVis().filter(p=>{
  if(p.psDraft)return false; /* Project Selection draft remains upstream of WBS */
@@ -4919,7 +4920,7 @@ function pmoFilterPanel(tab){const P=per(),all=pmoAllWbs(),base=pmoScopedWbs(),p
   const pf=(key,label,data)=>`<span class="fg"><label for="pm-pf-${key}">${label}</label><select class="sel${f[key]?' act':''}" id="pm-pf-${key}" data-porto-filter="${key}">${opts(data,f[key]||'')}</select></span>`;
   const statuses=[...new Set(ps.map(p=>p.status).filter(Boolean))].sort();
   const clusters=[...new Set(ps.map(p=>p.lv2).filter(Boolean))].sort();
-  extra=opt('seg','Jenis program',[['','Semua jenis'],'Berkelanjutan','Tematik'])+
+  extra=opt('seg','Jenis program',[['','Semua jenis'],'ISTK','Berkelanjutan','Tematik','Lainnya'])+
    pf('status','Status program',[['','Semua status'],...statuses])+
    pf('charter','Project Charter',[['','Semua charter'],['belum','Belum dibuat'],['ada','Sudah dibuat'],['draft','Draft / reviu'],['sah','Disahkan']])+
    pf('cap','Kinerja',[['','Semua capaian'],['none','Belum ada target'],['zero','Realisasi 0%'],['under','Di bawah target'],['meet','Sesuai target']])+
@@ -5085,7 +5086,7 @@ function pPorto(){const P=per(),M=P.b,tw=P.lab;const seg=S.ui.seg||'';const PV=p
  <div class="kpi"><div class="l">Risiko & isu terbuka</div><div class="v">${S.risks.filter(r=>r.st!=='Ditutup'&&riskVis(r)).length}</div></div></div>
  <div class="porto-view-tabs" role="tablist" aria-label="Tampilan Portofolio">${[['daftar','Daftar Program'],['capaian','Capaian Program Transformasi'],['milestone','Milestone Mendatang']].map(([k,l])=>`<button type="button" role="tab" aria-selected="${portoTab===k}" class="porto-view-tab ${portoTab===k?'on':''}" data-act="portoTab" data-v="${k}">${l}</button>`).join('')}</div>`+
  (portoTab==='daftar'?tbl('porto',{ent:'program',add:true,edit:true,del:true,addLabel:'Program Baru',wide:true,title:'Daftar Program',
-  tools:`<div class="seg" role="group" aria-label="Jenis program">${[['','Semua'],['Berkelanjutan','Berkelanjutan'],['Tematik','Tematik']].map(([v,l])=>`<button data-seg="seg" data-v="${v}" class="${seg===v?'on':''}" aria-pressed="${seg===v}">${l}</button>`).join('')}</div>`,
+  tools:`<div class="seg" role="group" aria-label="Jenis program">${[['','Semua'],['ISTK','ISTK'],['Berkelanjutan','Berkelanjutan'],['Tematik','Tematik'],['Lainnya','Lainnya']].map(([v,l])=>`<button data-seg="seg" data-v="${v}" class="${seg===v?'on':''}" aria-pressed="${seg===v}">${l}</button>`).join('')}</div>`,
   ph:'Cari kode, program, unit, atau status…',empty:'Tidak ada program sesuai filter. Gunakan Reset filter atau ubah kriteria.',
   canAdd:()=>lv('porto').includes('C'),canEdit:p=>canW('porto','U',p.uic),canDel:p=>canW('porto','D',p.uic)&&!S.wbs.some(w=>w.prog===p.akr),list:()=>S.programs,rows:()=>ps.filter(p=>portoMatch(p,items,M)),label:p=>p.kodeResmi||p.akr,
   validate:(d,row)=>{d.akr=String(d.akr||'').toUpperCase().replace(/[^A-Z]/g,'');d.sing=String(d.sing||'').toUpperCase().trim()||(row?psing(row):'')||d.akr;if(d.akr.length<2||d.akr.length>6){toast('Akronim 2–6 huruf kapital.');return false}const resmi=String(d.kodeResmi||'').trim().toUpperCase();if(S.programs.some(p=>p!==row&&(p.akr===d.akr||(resmi&&(+p.psYear||0)===(+row?.psYear||0)&&String(p.kodeResmi||'').trim().toUpperCase()===resmi)))){toast('Akronim internal atau kode program resmi sudah dipakai.');return false}if(row&&row.akr!==d.akr&&S.wbs.some(w=>w.prog===row.akr)){toast('Akronim terkunci karena program sudah memiliki item WBS.');return false}d.kodeResmi=resmi;if(!row||!row.kode)d.kode=resmi},
@@ -9003,7 +9004,7 @@ ACT.prjCopy=el=>projectCopy(S.ui.prjScope,el.dataset.type);
 
 function pmoOrphanNote(){const O=pmoOrphanWbs();if(!O.length)return '';const by={};O.forEach(w=>{(by[w.prog]=by[w.prog]||[]).push(w)});
  const names=Object.keys(by).map(k=>{const p=progOf(k);return (p?p.nama:k)+' ('+by[k].length+' item)'});
- return '<div class="pm-orphan" role="note"><b>⚠ '+O.length+' item WBS bertanggal '+S.ui.tahun+' tidak ditampilkan</b><span>Programnya tidak ditetapkan di Project Selection '+S.ui.tahun+' (bukan ISTK '+S.ui.tahun+'): '+esc(names.join('; '))+'. Program dibaca per tahun, bukan per periode multiyears. Tinjau di Susun WBS: perbaiki tanggal, pindahkan ke program '+S.ui.tahun+', atau arsipkan.</span><a href="#pmo-wbsplan" class="btn sm">Tinjau di Susun WBS</a></div>'}
+ return '<div class="pm-orphan" role="note"><b>⚠ '+O.length+' item WBS bertanggal '+S.ui.tahun+' tidak ditampilkan</b><span>Programnya tidak ditetapkan di Project Selection '+S.ui.tahun+' : '+esc(names.join('; '))+'. Program dibaca per tahun, bukan per periode multiyears. Periksa referensi program dan status penetapannya. WBS program historis tidak perlu dipindahkan.</span><a href="#project-selection" class="btn sm">Tinjau Program</a></div>'}
 function pProgram(){
  projectStores();const PV=pmoProgramList(),q=(S.ui.pgq||'').trim();
  // Tampilan awal ringkas: rincian proyek tetap dapat dibuka per program atau sekaligus.
@@ -11151,11 +11152,11 @@ const CM_TAB_HELP={adp:'Identifikasi perubahan As-Is dan To-Be, dampak POSTeR, r
 function cmoTabs(tab,mk){return `<nav class="cm-journey" aria-label="Menu Change Management">${CMT.map(([k,l],i)=>{const href=mk?`#modul-${mk}-t-${k}`:`#cmo-${k}`;const tip=CM_TAB_HELP[k]||l;const shortLabel=({jaringan:'Jaringan',closing:'Penutupan'})[k]||l;return `<a href="${href}" class="cm-step ${k===tab?'on':''}" ${k===tab?'aria-current="page"':''} title="${esc(tip)}" aria-label="${esc(l+': '+tip)}"><span class="cm-step-number">${i+1}</span><span class="cm-step-label">${shortLabel}</span></a>`}).join('')}</nav>`}
 const modRel=(m,u)=>!u?'':m.uicUnits.includes(u)?'u':unitsOf(m.pend).includes(u)?'p':'';
 const cU=()=>lockU()||S.ui.cunit||'';
-function cmoMatch(m){const u=cU(),r=S.ui.crole||'';const y=S.ui.tahun,P=cper(),its=[m.adp,...m.items];if(!its.some(w=>yrOf(w)===y))return false;if(S.ui.cprog&&m.prog!==S.ui.cprog)return false;const th=S.ui.cth||'';if((P.pr!=='all'||th)&&!its.some(w=>yrOf(w)===y&&(P.pr==='all'||inP(w,P))&&(!th||tahapMatch(w,th))))return false;if(!u)return true;const x=modRel(m,u);return r==='u'?x==='u':r==='p'?x==='p':!!x}
+function cmoMatch(m){const u=cU(),r=S.ui.crole||'';const y=S.ui.tahun,P=cper(),its=[m.adp,...m.items];if(psYearOn(y)&&!pmoYearAkr(y).has(m.prog))return false;if(!its.some(w=>yrOf(w)===y))return false;if(S.ui.cprog&&m.prog!==S.ui.cprog)return false;const th=S.ui.cth||'';if((P.pr!=='all'||th)&&!its.some(w=>yrOf(w)===y&&(P.pr==='all'||inP(w,P))&&(!th||tahapMatch(w,th))))return false;if(!u)return true;const x=modRel(m,u);return r==='u'?x==='u':r==='p'?x==='p':!!x}
 const relChip=m=>{if(!ME||!['CMOU','PMOU'].includes(ME.role))return '';const x=modRel(m,ME.unit);return x==='u'?'<span class="chip c-ok">Pemilik probis utama · ubah</span>':x==='p'?'<span class="chip c-gray">UIC Pendukung · baca</span>':''};
 function cmoFlt(f,tab){const open=S.ui.fopen===1;const u=cU(),r=S.ui.crole||'';const ms=visMods(f).filter(cmoMatch);const act=c=>c?' act':'';
  const lab={'':'utama + pendukung','u':'pemilik probis utama','p':'UIC pendukung'};
- const P=cper();const pv=progVis();
+ const P=cper();const pv=progVis().filter(p=>!psYearOn(S.ui.tahun)||pmoYearOk(p,S.ui.tahun));
  const lab2={'':'utama + pendukung','u':'pemilik probis utama','p':'UIC pendukung'};const chips=[`Tahun ${S.ui.tahun}`,P.pr!=='all'?{t:P.lab,k:'cpr'}:'Setahun',S.ui.cprog?{t:progLabel(S.ui.cprog),k:'cprog'}:'Semua program',
   lockU()?`${lockU()} (unit Anda)`:(u?{t:u,k:'cunit'}:'Semua UE I'),...(u?[r?{t:'sebagai '+lab2[r],k:'crole'}:'sebagai '+lab2['']]:[]),
   ...(S.ui.cth?[{t:'Tahapan: '+tahapLab(S.ui.cth),k:'cth'}]:[]),...(tab!=='siklus'&&S.ui.mod?[{t:'Modul '+S.ui.mod,k:'mod'}]:[]),...cfFields().map(x=>x.chip).filter(Boolean)];const nAct=chips.filter(c=>typeof c!=='string').length;const allM=visMods(f).filter(m=>[m.adp,...m.items].some(w=>yrOf(w)===S.ui.tahun)).length;
