@@ -1,0 +1,24 @@
+name: Full prechange backup 261202-MT-18
+on:
+  push:
+    branches: ['backup/261202-MT-18']
+    paths: ['.github/workflows/mt-backup-261202-mt-18.yml']
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6fbc54e2651720d2555d201cd1f6003309df7466
+      - name: Create and verify full source backup
+        run: |
+          test "$(git rev-parse HEAD)" = "6fbc54e2651720d2555d201cd1f6003309df7466"
+          git archive --format=zip --output=261202-MT-18.zip HEAD
+          unzip -t 261202-MT-18.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 261202-MT-18
+          path: 261202-MT-18.zip
+          retention-days: 90
