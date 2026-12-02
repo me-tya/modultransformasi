@@ -1,0 +1,60 @@
+name: MT sync hardening - isolated validation
+on:
+  push:
+    branches: ['fix/261202-mt-sync-hardening']
+    paths:
+      - 'index.html'
+      - 'project-selection-workflow-2027.js'
+      - 'project-selection-workflow-2027.css'
+      - 'tests/mt-sync-hardening.test.cjs'
+      - '.github/workflows/mt-sync-hardening-261202.yml'
+permissions:
+  contents: read
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax and isolated sync tests (no production access)
+        run: |
+          node --check project-selection-workflow-2027.js
+          node --test tests/mt-sync-hardening.test.cjs
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare failures against unchanged main
+        shell: bash
+        run: |
+          git worktree add --detach ../mt-baseline 6fbc54e2651720d2555d201cd1f6003309df7466
+          (cd ../mt-baseline && node --test tests/*.test.cjs > "$RUNNER_TEMP/mt-baseline.tap" 2>&1) || true
+          node --test tests/*.test.cjs > "$RUNNER_TEMP/mt-candidate.tap" 2>&1 || true
+          python3 - <<'PY'
+          import os,re,pathlib
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          def read(name):
+              s=(root/name).read_text()
+              assert re.search(r'^# tests \d+',s,re.M), 'No completed test run'
+              print(name, '\n'.join(x for x in s.splitlines() if re.match(r'^# (tests|pass|fail|cancelled|skipped) ',x)))
+              return set(re.findall(r'^not ok \d+ - (.*)$',s,re.M))
+          base=read('mt-baseline.tap');candidate=read('mt-candidate.tap')
+          print('BASELINE FAILURES:', sorted(base))
+          print('CANDIDATE FAILURES:', sorted(candidate))
+          print('NEW FAILURES:', sorted(candidate-base))
+          assert not (candidate-base), 'Regression introduced by candidate'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mt-sync-test-report
+          path: |
+            ${{ runner.temp }}/mt-baseline.tap
+            ${{ runner.temp }}/mt-candidate.tap
