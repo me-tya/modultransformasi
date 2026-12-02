@@ -31,7 +31,7 @@ const COLS={
  Kriteria:{prog:'nama program',m:'milestone',k:'kriteria penyelesaian',kodeIS:'kode is'}
 };
 const REQUIRED={Program:['nama','tahun','uic'],Proyek:['prog','name','uic'],Milestone:['prog','y','t'],Kriteria:['prog','m']};
-const JENIS=['Berkelanjutan','Tematik','Lainnya'],STATUS=['Usulan','Berjalan','Ditunda','Selesai'];
+const JENIS=['ISTK','Berkelanjutan','Tematik','Lainnya'],STATUS=['Usulan','Berjalan','Ditunda','Selesai'];
 /* Jenis Program longgar: 'Program Tematik', 'berkelanjutan (OA)', dsb. dikenali; nilai lain → Lainnya (bukan galat). */
 const jenisOf=v=>{const k=key(v);if(!k)return '';return JENIS.find(j=>key(j)===k)||JENIS.find(j=>k.includes(key(j)))||(/lanjut|sustain/.test(k)?'Berkelanjutan':/tema/.test(k)?'Tematik':'Lainnya')};
 const CAT=['Core APBN','Core Non APBN','Office Automation','APBN','Non APBN','Manajemen Birokrasi'];
@@ -213,7 +213,7 @@ function apply(pl,meta,target){
     psProjects:[],psWeights:{},psGovernanceV:1,psBenefits:[],psStakeholders:[],psRiskRegister:[],status:'Perencanaan'};
    programs.push(p);done.created++;
   }else done.updated++;
-  const jenis=jenisOf(r.jenis);if(r.jenis&&jenis!==r.jenis)p.psJenisSumber=r.jenis;
+  const jenis=jenisOf(r.jenis)|| (y>=2027&&(/^ISTK\s*\d/i.test(code)||T(r.sumber))?'ISTK':'');if(r.jenis&&jenis!==r.jenis)p.psJenisSumber=r.jenis;
   const p1=+r.p1||y,p2=Math.max(p1,+r.p2||p1);
   Object.assign(p,{nama:r.nama,uic:r.uic,pend:r.pend||p.pend||'',sponsor:r.champion||p.sponsor||'',
    psObjective:T(r.tujuan)||p.psObjective||'',psBackground:lines(r.lb).map(v=>'• '+v).join('\n')||p.psBackground||'',
@@ -330,7 +330,7 @@ function templateBook(){
   ['Jenis Inisiatif: Aplikasi Baru / Modul Baru / Pengayaan Modul / Data Analytics / Dashboard / AI / Interoperabilitas. Boleh lebih dari satu, pisahkan dengan koma.'],
   ['Domain Arsitektur SPBE: Proses Bisnis / Data dan Informasi / Aplikasi / Infrastruktur / Keamanan / Layanan. UE I Kertas Kerja A: SETJEN, ITJEN, DJSEF, DJA, DJPK, DJPPR, DJSPSK, BPPK, BaTii. Unit di luar daftar tetap dapat diimpor untuk kompatibilitas.'],
   ['Estimasi 2027: Rp juta, durasi bulan dan SDM orang-bulan; angka nonnegatif. Biaya Rp dan jumlah SDM orang tetap diterima untuk template lama, tetapi jumlah orang tidak otomatis menjadi orang-bulan. Jika dua kolom biaya diisi, nilainya harus setara. Kosong tidak menghapus data lama.'],
-  ['Isian daftar ditulis satu butir per baris (Alt+Enter). Jenis Program: Berkelanjutan/Tematik/Lainnya. Status Usulan: Usulan/Berjalan/Ditunda/Selesai.'],
+  ['Isian daftar ditulis satu butir per baris (Alt+Enter). Jenis Program: ISTK/Berkelanjutan/Tematik/Lainnya. Status Usulan: Usulan/Berjalan/Ditunda/Selesai.'],
   ['Program dengan nama dan tahun sama diperbarui (selama belum Ditetapkan/Arsip). Charter yang sudah disahkan tidak ditimpa. Hapus baris contoh sebelum mengimpor.']]);
  pet['!cols']=[{wch:130}];X.utils.book_append_sheet(wb,pet,'Petunjuk');
  return wb;
