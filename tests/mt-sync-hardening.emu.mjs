@@ -12,9 +12,10 @@ const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)
 const part=(source,a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i+1);assert(i>=0&&j>i);return source.slice(i,j)};
 const mail=id=>id+'@kemenkeu.go.id';
 const actual=id=>env.authenticatedContext(id,{email:mail(id)}).firestore();
+// Convert objects from the Node VM realm into the SDK realm. In the browser both are the same realm.
 const adapter=db=>({
  collection:c=>({doc:id=>doc(db,c,id)}),
- runTransaction:fn=>runTransaction(db,tx=>fn({get:async ref=>{const d=await tx.get(ref);return {exists:d.exists(),data:()=>d.data()}},set:(r,d)=>tx.set(r,d),delete:r=>tx.delete(r),update:(r,d)=>tx.update(r,d)})),
+ runTransaction:fn=>runTransaction(db,tx=>fn({get:async ref=>{const d=await tx.get(ref);return {exists:d.exists(),data:()=>d.data()}},set:(r,d)=>tx.set(r,cp(d)),delete:r=>tx.delete(r),update:(r,d)=>tx.update(r,cp(d))})),
  batch:()=>{throw Error('Unexpected batch in ordinary sync')}
 });
 const initial={programs:{A:{id:'A',name:'old A'},B:{id:'B',name:'old B'},C:{id:'C',name:'old C'}}};
@@ -41,10 +42,12 @@ try{
  const read=async(c,id)=>(await getDoc(doc(a,c,id))).data();
  const e1=editor('alpha',a,{A:'alpha edit'}),e2=editor('beta',b,{B:'beta edit'});
  await Promise.all([e1.run(),e2.run()]);
+ console.log('Independent save status:',e1.ctx.FB.st,e1.ctx.FB.err||'',e2.ctx.FB.st,e2.ctx.FB.err||'');
  assert.equal((await read('programs','A')).name,'alpha edit');assert.equal((await read('programs','B')).name,'beta edit');assert.equal(e1.pending().length+e2.pending().length,0);
  console.log('PASS: two authenticated PMOK accounts can save different programs concurrently');
  const e3=editor('alpha',a,{C:'alpha C'}),e4=editor('beta',b,{C:'beta C'});
  await Promise.all([e3.run(),e4.run()]);
+ console.log('Concurrent save status:',e3.ctx.FB.st,e3.ctx.FB.err||'',e4.ctx.FB.st,e4.ctx.FB.err||'');
  const winner=(await read('programs','C')).name;
  assert(['alpha C','beta C'].includes(winner));assert.equal(e3.pending().length+e4.pending().length,1);
  assert.equal((e3.pending()[0]||e4.pending()[0]).id,'C');
