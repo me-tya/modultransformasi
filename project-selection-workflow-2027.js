@@ -414,7 +414,118 @@ if(typeof ACT!=='undefined')ACT.psProgCh=el=>{const p=(S.programs||[]).find(x=>S
    WBS Transformation Program 2026 — Capaian K-Wide (A4:F56).
    This is a new-year form; historic 2026 realization is NEVER copied into 2027. */
 const quarterEnd=(y,q)=>[y+'-03-31',y+'-06-30',y+'-09-30',y+'-12-31'][q-1];
+
+/* K-Wide records use the already-authorized kwideLinks collection, with reserved
+   keys. The generic synchronizer must never write or delete these records. */
+const widePrefix='ps27wide-';
+const wideFields=['targets','cutoff','targetCount','actualCount','evidence'];
+const wideContractFields=['number','date','link','signer'];
+const wideCloud=()=>typeof FB!=='undefined'&&FB.on;
+const wideKey=(y,id,q)=>widePrefix+y+'-row-'+encodeURIComponent(String(id))+'-'+q;
+const wideContractKey=y=>widePrefix+y+'-contract';
+const wideLinks=()=>S.kwideLinks||{};
+const wideVersion=id=>Number(wideLinks()[id]?.rev)||0;
+function wideHydrate(){
+ if(!wideCloud())return;
+ const years={};
+ Object.entries(wideLinks()).forEach(([k,v])=>{
+  if(!k.startsWith(widePrefix)||!v||!Number.isInteger(+v.year))return;
+  const y=+v.year,d=years[y]||(years[y]={rows:[],contract:{number:'',date:'',link:'',signer:'',status:'Konsep'}});
+  if(v.kind==='ps27wide-row'&&k===wideKey(y,v.programId,+v.quarter)&&[1,2,3,4].includes(+v.quarter))d.rows.push(Object.assign({programId:String(v.programId),quarter:+v.quarter},v.fields||{},{updatedBy:v.updatedBy||'',updatedAt:v.updatedAt||''}));
+  if(v.kind==='ps27wide-contract'&&k===wideContractKey(y)){d.contract=Object.assign({},v.contract||{});d.history=Array.isArray(v.history)?v.history:[];}
+ });
+ S.psWideTargets=years;
+}
+if(typeof window!=='undefined')window.MT_PS_WIDE_HYDRATE=wideHydrate;
+let wideBusy=false,wideDraftCache={},wideErrors={};
+function wideDraftScope(){return 'mt-kwide-draft-v1:'+String(FB.cfg?.projectId||'')+':'+String(FB.auth?.currentUser?.email||ME?.email||'').toLowerCase()+':'+yr()}
+function wideDrafts(){const k=wideDraftScope();if(!wideDraftCache[k]){try{wideDraftCache[k]=JSON.parse(sessionStorage.getItem(k)||'{}')}catch(_){wideDraftCache[k]={}}}return wideDraftCache[k]}
+function widePersist(){try{sessionStorage.setItem(wideDraftScope(),JSON.stringify(wideDrafts()))}catch(_){toast('Draft hanya tersimpan dalam tab ini; penyimpanan browser tidak tersedia.')}}
+function wideEditRow(d,p,q){const x=wideRow(d,p,q);return wideCloud()?Object.assign({},x,wideDrafts()[wideKey(yr(),p.id,q)]?.patch||{}):x}
+function wideEditContract(d){return wideCloud()?Object.assign({},d.contract,wideDrafts()[wideContractKey(yr())]?.patch||{}):d.contract}
+function wideStatus(key,has){const d=wideCloud()&&wideDrafts()[key],err=wideErrors[key]||'';return '<span class="ps27-wide-state" data-wide-status data-state="'+(err?'error':d?'dirty':has?'saved':'empty')+'" title="'+E(err)+'">'+(err?'Gagal / konflik':d?'Belum disimpan':has?'Tersimpan':'Belum diisi')+'</span>'}
+function wideStage(el){
+ if(!wideCloud()||wideBusy||el.readOnly||el.disabled)return;
+ const tr=el.closest('[data-wide-row]'),box=el.closest('[data-wide-contract-box]'),y=yr(),q=wideState().quarter;
+ const key=tr?wideKey(y,tr.dataset.wideRow,q):box?wideContractKey(y):'',field=tr?el.dataset.wideField:el.dataset.ps27WideContract;
+ if(!key||!(tr?wideFields:wideContractFields).includes(field))return;
+ const all=wideDrafts(),rec=all[key]||(all[key]={base:Number((tr||box).dataset.wideVersion)||0,patch:{},programId:tr?tr.dataset.wideRow:'',quarter:q,kind:tr?'row':'contract'});
+ rec.patch[field]=el.value.trim();delete wideErrors[key];widePersist();
+ const status=(tr||box).querySelector('[data-wide-status]');if(status){status.textContent='Belum disimpan';status.dataset.state='dirty'}
+ const discard=(tr||box).querySelector('[data-ps27^="wide-discard"]');if(discard)discard.hidden=false;
+}
+function wideValidate(fields){for(const k of ['targetCount','actualCount'])if(fields[k]!=null&&fields[k]!==''&&(!Number.isInteger(+fields[k])||+fields[k]<0))throw Error('Jumlah target dan realisasi harus berupa bilangan bulat tidak negatif.')}
+function wideReady(){if(!FB.ready||!FB.db||!FB.auth?.currentUser)throw Error('Firestore belum tersambung. Draft tetap di tab ini.')}
+function wideAck(key,value){S.kwideLinks=S.kwideLinks||{};if(wideVersion(key)<=value.rev)S.kwideLinks[key]=value;wideHydrate()}
+async function wideWrite(key,rec,y){
+ wideReady();const db=FB.db,ref=db.collection('kwideLinks').doc(key),cr=db.collection('kwideLinks').doc(wideContractKey(y));
+ const result=await db.runTransaction(async tx=>{
+  const snap=await tx.get(ref),old=snap.exists?snap.data():null,ct=rec.kind==='row'?await tx.get(cr):snap;
+  if((+old?.rev||0)!==rec.base)throw Error('Konflik: data telah diubah pengguna lain. Draft Anda tidak ditimpa. Periksa data terbaru sebelum mengulang.');
+  const contract=ct.exists?ct.data().contract||{}:{},stamp={rev:rec.base+1,year:y,updatedBy:FB.auth.currentUser.email,updatedAt:new Date().toISOString()};
+  let next;
+  if(rec.kind==='row'){
+   const p=list().find(x=>String(x.id)===rec.programId);
+   if(!p||!can(p)||p.arsip||p.psListStatus==='Arsip'||p.psStatus==='Arsip')throw Error('Program tidak dapat diubah oleh akun ini.');
+   if(contract.status==='Ditetapkan'&&Object.keys(rec.patch).some(k=>!['actualCount','evidence'].includes(k)))throw Error('Kontrak sudah ditetapkan; target tidak dapat diubah.');
+   const fields=Object.assign({targets:'',cutoff:quarterEnd(y,rec.quarter),targetCount:'',actualCount:'',evidence:''},old?.fields||{},rec.patch);
+   if(!fields.cutoff)fields.cutoff=quarterEnd(y,rec.quarter);wideValidate(fields);
+   next=Object.assign(stamp,{kind:'ps27wide-row',programId:rec.programId,quarter:rec.quarter,fields});
+  }else{
+   if(!can()||contract.status==='Ditetapkan')throw Error('Kontrak tidak dapat diubah.');
+   next=Object.assign(stamp,{kind:'ps27wide-contract',contract:Object.assign({number:'',date:'',link:'',signer:'',status:'Konsep'},contract,rec.patch),history:old?.history||[]});
+  }
+  tx.set(ref,next);return next;
+ });wideAck(key,result);return result;
+}
+async function wideSave(keys){
+ if(wideBusy)return;
+ const all=wideDrafts(),y=yr(),scope=wideDraftScope(),todo=keys.filter(k=>all[k]);
+ if(!todo.length){toast('Tidak ada perubahan yang perlu disimpan.');return}
+ wideBusy=true;render();let ok=0;const failed=[];
+ try{
+  for(const key of todo){const rec=all[key];try{if(scope!==wideDraftScope())throw Error('Sesi atau tahun berubah.');await wideWrite(key,rec,y);if(all[key]===rec)delete all[key];delete wideErrors[key];ok++}catch(e){wideErrors[key]=e.message||String(e);failed.push(wideErrors[key])}}
+  if(scope===wideDraftScope())widePersist();
+  toast(failed.length?(ok?ok+' perubahan tersimpan; ':'')+failed.length+' belum tersimpan. '+failed[0]:ok+' perubahan terkonfirmasi tersimpan di Firestore.');
+ }finally{wideBusy=false;render()}
+}
+function wideReview(key){
+ const rec=wideDrafts()[key],server=wideLinks()[key];if(!rec)return;
+ const current=rec.kind==='row'?(server?.fields||{}):(server?.contract||{}),labels={targets:'Target output',cutoff:'Cut-off',targetCount:'Jumlah target',actualCount:'Jumlah realisasi',evidence:'Bukti dukung',number:'Nomor kontrak',date:'Tanggal penetapan',link:'Referensi kontrak',signer:'Pejabat penetap'};
+ const rows=Object.keys(rec.patch).map(k=>'<tr><td><b>'+E(labels[k]||k)+'</b></td><td style="white-space:pre-wrap;overflow-wrap:anywhere">'+E(current[k]??'—')+'</td><td style="white-space:pre-wrap;overflow-wrap:anywhere">'+E(rec.patch[k])+'</td></tr>').join('');
+ modal('Bandingkan draft dengan data tersimpan','<p>Perubahan Anda masih ada dalam draft. Salin isian yang diperlukan sebelum membatalkan draft dan mengisi berdasarkan data terbaru.</p><div style="overflow:auto"><table style="width:100%;table-layout:fixed"><thead><tr><th>Isian</th><th>Data tersimpan</th><th>Draft Anda</th></tr></thead><tbody>'+rows+'</tbody></table></div>',null,null,{cancel:'Tutup',size:'lg'});
+}
+function wideDiscard(key){if(wideBusy||!wideDrafts()[key])return;if(!confirm('Buang draft ini dan tampilkan data server terbaru?'))return;delete wideDrafts()[key];delete wideErrors[key];widePersist();render()}
+async function wideContractAction(action){
+ if(wideBusy||!can())return;
+ if(Object.keys(wideDrafts()).length){toast('Simpan atau batalkan semua draft tahun ini sebelum mencatat atau merevisi kontrak.');return}
+ const y=yr(),d=wideState(),key=wideContractKey(y),base=wideVersion(key),active=list().filter(p=>!p.arsip&&p.psListStatus!=='Arsip'&&p.psStatus!=='Arsip');
+ const ids=[...new Set([...active.map(p=>String(p.id)),...d.rows.map(r=>String(r.programId))])];
+ wideBusy=true;render();
+ try{
+  wideReady();const db=FB.db,ref=db.collection('kwideLinks').doc(key),rowRefs=ids.flatMap(id=>[1,2,3,4].map(q=>db.collection('kwideLinks').doc(wideKey(y,id,q))));
+  const next=await db.runTransaction(async tx=>{
+   const cs=await tx.get(ref),old=cs.exists?cs.data():null;if((+old?.rev||0)!==base)throw Error('Kontrak telah diperbarui pengguna lain. Muat ulang data terbaru.');
+   const contract=Object.assign({},old?.contract||{}),history=clone(old?.history||[]),snaps=await Promise.all(rowRefs.map(r=>tx.get(r)));
+   const rows=snaps.filter(x=>x.exists).map(x=>{const r=x.data();return Object.assign({programId:r.programId,quarter:r.quarter},r.fields||{})});let nc;
+   if(action==='finalize'){
+    if(contract.status==='Ditetapkan')throw Error('Kontrak telah ditetapkan.');
+    if(!wideContractFields.every(k=>String(contract[k]||'').trim()))throw Error('Lengkapi dan simpan metadata kontrak terlebih dahulu.');
+    if(active.some(p=>!rows.some(r=>String(r.programId)===String(p.id)&&String(r.targets||'').trim()&&Number(r.targetCount)>0)))throw Error('Masih ada program aktif tanpa target output yang tersimpan.');
+    nc=Object.assign(contract,{status:'Ditetapkan',finalizedAt:new Date().toISOString(),finalizedBy:FB.auth.currentUser.email,programIds:active.map(p=>String(p.id)),snapshot:rows});
+    active.forEach(p=>tx.update(db.collection('programs').doc(String(p.id)),{psKwideContractNumber:nc.number,psKwideRecordedAt:nc.finalizedAt}));
+   }else{
+    if(contract.status!=='Ditetapkan')throw Error('Kontrak belum ditetapkan.');
+    history.push({revision:+contract.revision||1,contract:clone(contract),rows:clone(rows),archivedAt:new Date().toISOString()});
+    nc={number:'',date:'',link:'',signer:contract.signer||'',status:'Konsep',revision:(+contract.revision||1)+1,previousNumber:contract.number||''};
+   }
+   const value={kind:'ps27wide-contract',year:y,rev:base+1,contract:nc,history,updatedAt:new Date().toISOString(),updatedBy:FB.auth.currentUser.email};tx.set(ref,value);return value;
+  });wideAck(key,next);toast(action==='finalize'?'Kontrak K-Wide terkonfirmasi tercatat di Firestore.':'Revisi kontrak terkonfirmasi tersimpan. Riwayat sebelumnya dipertahankan.');
+ }catch(e){toast('Kontrak belum tersimpan: '+(e.message||String(e)))}finally{wideBusy=false;render()}
+}
+
 function wideState(){
+ if(wideCloud())wideHydrate();
  S.psWideTargets=S.psWideTargets||{};
  const y=yr(),d=S.psWideTargets[y]||(S.psWideTargets[y]={rows:[],contract:{number:'',date:'',link:'',signer:'',status:'Konsep'}});
  d.contract=d.contract||{number:'',date:'',link:'',signer:'',status:'Konsep'};
@@ -441,37 +552,39 @@ function widePanel(){
  // Newer quarters do not add them back automatically.
  const historical=list().filter(p=>!active.includes(p)&&d.rows.some(x=>String(x.programId)===String(p.id)));
  const wp=String(S.ui.ps27WideProg||'all'),all=[...active,...historical],visible=all.filter(p=>(active.includes(p)||d.rows.some(x=>String(x.programId)===String(p.id)&&+x.quarter===q))&&(wp==='all'||!all.some(z=>String(z.id)===wp)||String(p.id)===wp));
- const sum=wideSummary(d,all),status=d.contract.status||'Konsep',fixed=status==='Ditetapkan';
+ const sum=wideSummary(d,all),status=d.contract.status||'Konsep',fixed=status==='Ditetapkan',cloud=wideCloud(),dc=wideEditContract(d),ck=wideContractKey(y),drafts=cloud?wideDrafts():{};
  const filled=active.filter(p=>[1,2,3,4].some(qq=>{const r=wideRow(d,p,qq);return String(r.targets||'').trim()&&Number(r.targetCount)>0}));
  return '<section class="ps27-card ps27-kwide" aria-label="Penetapan Program melalui Kontrak Kinerja K-Wide">'+
-  '<div class="ps27-cardtop"><div><h3>Penetapan Program · Kontrak Kinerja K-Wide '+y+''+(typeof MT_INFO_ICON==='function'?MT_INFO_ICON:()=>'')('Rancang target output dan tanggal cut-off per triwulan. Jumlah target/realisasi dan capaian dihitung untuk seluruh program aktif, mengikuti sheet Capaian K-Wide.')+'</h3></div><span class="ps27-status">'+E(status)+'</span></div>'+
+  '<div class="ps27-cardtop"><div><h3>Penetapan Program · Kontrak Kinerja K-Wide '+y+''+(typeof MT_INFO_ICON==='function'?MT_INFO_ICON:()=>'')('Rancang target output dan tanggal cut-off per triwulan. Jumlah target/realisasi dan capaian dihitung untuk seluruh program aktif, mengikuti sheet Capaian K-Wide.')+'</h3><p class="ps27-wide-caption">Target &amp; realisasi per program. Ringkasan hanya menghitung data tersimpan.</p></div><span class="ps27-status">'+E(status)+'</span></div>'+
   '<div class="ps27-wide-summary">'+sum.map(x=>'<div><b>TW '+x.q+'</b><strong>'+x.actual+' / '+x.target+'</strong><small>Capaian '+(x.pct==null?'—':x.pct.toLocaleString('id-ID')+'%')+'</small></div>').join('')+'</div>'+
-  '<div class="ps27-kwide-contract">'+
+  '<div class="ps27-wide-contractbox" data-wide-contract-box data-wide-version="'+(cloud?wideVersion(ck):0)+'"><div class="ps27-wide-sectionhead"><strong>Informasi kontrak kinerja</strong><div>'+wideStatus(ck,!!d.contract.number)+(cloud&&can()&&!fixed?'<button type="button" class="btn ps27-wide-secondary" data-ps27="wide-save-contract" '+(wideBusy?'disabled':'')+'>Simpan kontrak</button><button type="button" class="btn ps27-wide-link" data-ps27="wide-discard-contract" '+(drafts[ck]?'':'hidden')+'>Batalkan</button>'+(wideErrors[ck]?'<button type="button" class="btn ps27-wide-link" data-ps27="wide-review-contract">Bandingkan</button>':''):'')+'</div></div><div class="ps27-kwide-contract">'+
   [['number','Nomor Kontrak Kinerja K-Wide','text'],['date','Tanggal Penetapan','date'],['link','Tautan / Referensi Dokumen Kontrak','url'],['signer','Pejabat Penetap','text']].map(([k,label,type])=>
-   '<label>'+label+'<input type="'+type+'" data-ps27-wide-contract="'+k+'" value="'+E(d.contract[k]||'')+'" '+(fixed?'readonly':'')+' placeholder="'+E(label)+'"></label>').join('')+'</div>'+
-  '<div class="ps27-kwide-tabs" role="tablist" aria-label="Target output per triwulan">'+[1,2,3,4].map(n=>'<button type="button" role="tab" aria-selected="'+(q===n)+'" class="'+(q===n?'on':'')+'" data-ps27="wide-quarter" data-wide-quarter="'+n+'">TW '+n+'</button>').join('')+'</div>'+
-  '<div class="ps27-tablewrap ps27-kwide-tablewrap"><table class="ps27-table ps27-kwide-table"><colgroup><col style="width:4%"><col style="width:20%"><col style="width:34%"><col style="width:13%"><col style="width:9%"><col style="width:10%"><col style="width:10%"></colgroup>'+
-  '<thead><tr><th>No</th><th>Program Transformasi</th><th>Target Output TW '+q+'</th><th>Tanggal Cut-off</th><th>Jumlah Target Output</th><th>Jumlah Realisasi Output</th><th>Bukti Dukung</th></tr></thead><tbody>'+
-  (visible.length?visible.map((p,i)=>{const row=wideRow(d,p,q),archived=!active.includes(p);return '<tr data-wide-row="'+E(p.id)+'"><td>'+(i+1)+'</td><td><b>'+E(p.nama)+'</b><small>'+E(p.kodeResmi||'Kode resmi belum ditetapkan')+(archived?' · Arsip (histori)':'')+'</small></td>'+
-   '<td><textarea rows="3" data-wide-field="targets" '+(fixed||archived?'readonly':'')+' aria-label="Target output '+E(p.nama)+'">'+E(row.targets||'')+'</textarea></td>'+
-   '<td><input type="date" data-wide-field="cutoff" value="'+E(row.cutoff||quarterEnd(y,q))+'" '+(fixed||archived?'readonly':'')+'></td>'+
-   '<td><input type="number" min="0" step="1" data-wide-field="targetCount" value="'+E(row.targetCount??'')+'" '+(fixed||archived?'readonly':'')+'></td>'+
-   '<td><input type="number" min="0" step="1" data-wide-field="actualCount" value="'+E(row.actualCount??'')+'" '+(archived?'readonly':'')+' aria-label="Jumlah realisasi '+E(p.nama)+'"></td>'+
-   '<td><input type="url" data-wide-field="evidence" value="'+E(row.evidence||'')+'" '+(archived?'readonly':'')+' placeholder="Tautan bukti"></td></tr>'}).join(''):'<tr><td colspan="7">Belum ada usulan program aktif.</td></tr>')+
-  '</tbody><tfoot><tr><th colspan="4">TOTAL TW '+q+'</th><th>'+sum[q-1].target+'</th><th>'+sum[q-1].actual+'</th><th>'+(sum[q-1].pct===null?'—':sum[q-1].pct+'%')+'</th></tr></tfoot></table></div>'+
+   '<label>'+label+'<input type="'+type+'" data-ps27-wide-contract="'+k+'" value="'+E(dc[k]||'')+'" '+(fixed||wideBusy||!can()?'readonly':'')+' placeholder="'+E(label)+'"></label>').join('')+'</div></div>'+
+  '<div class="ps27-wide-sectionhead ps27-wide-targethead"><div><strong>Target &amp; realisasi program</strong><small> '+filled.length+' / '+active.length+' program memiliki target tersimpan</small></div><button type="button" class="btn ps27-wide-primary" data-ps27="wide-save" '+(wideBusy||!can()?'disabled':'')+'>Simpan '+(fixed?'Realisasi':'Konsep')+' TW '+q+'</button></div>'+
+  '<div class="ps27-kwide-tabs" role="tablist" aria-label="Target output per triwulan">'+[1,2,3,4].map(n=>'<button type="button" role="tab" aria-selected="'+(q===n)+'" class="'+(q===n?'on':'')+'" data-ps27="wide-quarter" data-wide-quarter="'+n+'" '+(wideBusy?'disabled':'')+'>TW '+n+'</button>').join('')+'</div>'+
+  '<div class="ps27-tablewrap ps27-kwide-tablewrap"><table class="ps27-table ps27-kwide-table"><colgroup><col style="width:3%"><col style="width:20%"><col style="width:27%"><col style="width:12%"><col style="width:8%"><col style="width:8%"><col style="width:12%"><col style="width:10%"></colgroup>'+
+  '<thead><tr><th>No</th><th>Program Transformasi</th><th>Target Output TW '+q+'</th><th>Tanggal Cut-off</th><th>Jumlah Target Output</th><th>Jumlah Realisasi Output</th><th>Bukti Dukung</th><th>Aksi</th></tr></thead><tbody>'+
+  (visible.length?visible.map((p,i)=>{const row=wideEditRow(d,p,q),archived=!active.includes(p),locked=wideBusy||archived||!can(p),key=wideKey(y,p.id,q),has=d.rows.some(x=>String(x.programId)===String(p.id)&&+x.quarter===q);return '<tr data-wide-row="'+E(p.id)+'" data-wide-version="'+(cloud?wideVersion(key):0)+'"><td>'+(i+1)+'</td><td><b>'+E(p.nama)+'</b><small>'+E(p.kodeResmi||'Kode resmi belum ditetapkan')+(archived?' · Arsip (histori)':'')+'</small>'+(row.updatedBy?'<small title="'+E(row.updatedBy+' · '+(row.updatedAt||''))+'">Diubah: '+E(row.updatedBy.split('@')[0])+'</small>':'')+'</td>'+
+   '<td><textarea rows="3" data-wide-field="targets" '+(fixed||locked?'readonly':'')+' aria-label="Target output '+E(p.nama)+'">'+E(row.targets||'')+'</textarea></td>'+
+   '<td><input type="date" data-wide-field="cutoff" value="'+E(row.cutoff||quarterEnd(y,q))+'" '+(fixed||locked?'readonly':'')+'></td>'+
+   '<td><input type="number" min="0" step="1" data-wide-field="targetCount" value="'+E(row.targetCount??'')+'" '+(fixed||locked?'readonly':'')+'></td>'+
+   '<td><input type="number" min="0" step="1" data-wide-field="actualCount" value="'+E(row.actualCount??'')+'" '+(locked?'readonly':'')+' aria-label="Jumlah realisasi '+E(p.nama)+'"></td>'+
+   '<td><input type="url" data-wide-field="evidence" value="'+E(row.evidence||'')+'" '+(locked?'readonly':'')+' placeholder="Tautan bukti"></td><td class="ps27-wide-actions">'+wideStatus(key,has)+(!archived&&can(p)?'<button type="button" class="btn ps27-wide-rowbtn" data-ps27="wide-save-row" '+(wideBusy?'disabled':'')+'>Simpan</button>':'')+(cloud&&!archived&&can(p)?'<button type="button" class="btn ps27-wide-link" data-ps27="wide-discard-row" '+(drafts[key]?'':'hidden')+'>Batalkan</button>'+(wideErrors[key]?'<button type="button" class="btn ps27-wide-link" data-ps27="wide-review-row">Bandingkan</button>':''):'')+'</td></tr>'}).join(''):'<tr><td colspan="8">Belum ada usulan program aktif.</td></tr>')+
+  '</tbody><tfoot><tr><th colspan="4">TOTAL TW '+q+'</th><th>'+sum[q-1].target+'</th><th>'+sum[q-1].actual+'</th><th>'+(sum[q-1].pct===null?'—':sum[q-1].pct+'%')+'</th><th></th></tr></tfoot></table></div>'+
   '<div class="ps27-kwide-foot"><div><strong>'+filled.length+' / '+active.length+' program aktif mempunyai target output.</strong><small>Program berstatus Arsip tidak dimasukkan. Data tahun sebelumnya tetap tersimpan.</small></div>'+
-  '<div><button type="button" class="btn" data-ps27="wide-save">Simpan '+(fixed?'Realisasi':'Konsep')+'</button>'+
-   (!fixed?'<button type="button" class="btn pri" data-ps27="wide-finalize" '+(!can()?'disabled':'')+'>Catat Penetapan K-Wide</button>':
-   '<button type="button" class="btn" data-ps27="wide-revise" '+(!can()?'disabled':'')+'>Revisi Kontrak K-Wide</button><span class="ps27-status">Kontrak telah dicatat</span>')+
+  '<div>'+
+   (!fixed?'<button type="button" class="btn pri" data-ps27="wide-finalize" '+(!can()||wideBusy?'disabled':'')+'>Catat Penetapan K-Wide</button>':
+   '<button type="button" class="btn" data-ps27="wide-revise" '+(!can()||wideBusy?'disabled':'')+'>Revisi Kontrak K-Wide</button><span class="ps27-status">Kontrak telah dicatat</span>')+
   '</div></div></section>';
 }
-function collectWide(root){
+function collectWide(root,only){
  const d=wideState(),q=d.quarter;
- root.querySelectorAll('[data-ps27-wide-contract]').forEach(el=>{if(d.contract.status!=='Ditetapkan')d.contract[el.dataset.ps27WideContract]=el.value.trim()});
+ if(wideCloud())return d;
+ if(!only)root.querySelectorAll('[data-ps27-wide-contract]').forEach(el=>{if(d.contract.status!=='Ditetapkan'&&can())d.contract[el.dataset.ps27WideContract]=el.value.trim()});
  for(const row of root.querySelectorAll('[data-wide-row]')){
-  const id=row.dataset.wideRow;
+  const id=row.dataset.wideRow;if(only&&id!==only)continue;
   const source=list().find(p=>String(p.id)===id);
-  if(source&&(source.arsip||source.psListStatus==='Arsip'))continue;let entry=d.rows.find(x=>String(x.programId)===id&&+x.quarter===q);
+  if(source&&(!can(source)||source.arsip||source.psListStatus==='Arsip'))continue;let entry=d.rows.find(x=>String(x.programId)===id&&+x.quarter===q);
   if(!entry){entry={programId:id,quarter:q};d.rows.push(entry)}
   row.querySelectorAll('[data-wide-field]').forEach(input=>{
    if(d.contract.status==='Ditetapkan'&&!['actualCount','evidence'].includes(input.dataset.wideField))return;
@@ -619,6 +732,7 @@ function mount(){
  const lane=root.parentElement?.querySelector('.vh .ps27-header-lane');
  if(lane&&!lane.dataset.ps27Bound){lane.dataset.ps27Bound='1';lane.addEventListener('click',ev=>{const b=ev.target.closest('[data-ps27-lane]');if(!b)return;ev.preventDefault();const selected=b.dataset.ps27Lane;switchLane(selected);document.querySelector('#view .ps27-header-lane [data-ps27-lane="'+selected+'"]')?.focus({preventScroll:true})})}
  setTimeout(()=>fillCount(root),0);
+ root.addEventListener('input',ev=>{if(ev.target.matches?.('[data-wide-field],[data-ps27-wide-contract]'))wideStage(ev.target)});
  root.addEventListener('click',function(ev){
   const plan=ev.target.closest('[data-ps27-plan-kind]');if(plan){ev.stopImmediatePropagation();ws().planKind=plan.dataset.ps27PlanKind;render();return;}
   const b=ev.target.closest('[data-ps27-lane],[data-ps27-nmethod],[data-ps27-setmethod],[data-ps27-pkpi],[data-ps27-openprog],[data-ps27-clear],[data-ps27],[data-ps27-tab],[data-ps27-pick],[data-ps27-remove],[data-ps27-sub],[data-ps27-usul],[data-ps27-reset],[data-ps27-period],[data-mt-filter-icon]');
@@ -651,8 +765,15 @@ function mount(){
    try{collectWide(root);save()}catch(e){toast(e.message||String(e));return}
    S.ui.ps27WideQuarter=+b.dataset.wideQuarter||1;render();return;
   }
-  if(a==='wide-save'){try{collectWide(root);save();render();toast('Target output K-Wide TW '+wideState().quarter+' tersimpan.')}catch(e){toast(e.message||String(e))}return}
+  if(a==='wide-save'||a==='wide-save-row'||a==='wide-save-contract'){
+   const id=b.closest('[data-wide-row]')?.dataset.wideRow,q=wideState().quarter;
+   if(wideCloud()){const keys=a==='wide-save-row'?[wideKey(yr(),id,q)]:a==='wide-save-contract'?[wideContractKey(yr())]:Object.keys(wideDrafts()).filter(k=>wideDrafts()[k].kind==='row'&&wideDrafts()[k].quarter===q);wideSave(keys);return}
+   try{collectWide(root,a==='wide-save-row'?id:null);save();render();toast('Data K-Wide tersimpan di browser lokal.')}catch(e){toast(e.message||String(e))}return
+  }
+  if(a==='wide-review-row'||a==='wide-review-contract'){if(wideCloud())wideReview(a==='wide-review-contract'?wideContractKey(yr()):wideKey(yr(),b.closest('[data-wide-row]').dataset.wideRow,wideState().quarter));return}
+  if(a==='wide-discard-row'||a==='wide-discard-contract'){if(wideCloud())wideDiscard(a==='wide-discard-contract'?wideContractKey(yr()):wideKey(yr(),b.closest('[data-wide-row]').dataset.wideRow,wideState().quarter));return}
   if(a==='wide-revise'){
+   if(wideCloud()){if(typeof window.MT_PS_CONFIRM==='function')window.MT_PS_CONFIRM('Buat Revisi Kontrak K-Wide?','Riwayat kontrak akan dipertahankan.',()=>wideContractAction('revise'));return}
    const d=wideState();if(d.contract.status!=='Ditetapkan'||!can()){toast('Revisi kontrak tidak tersedia.');return}
    const revise=()=>{
     d.history=d.history||[];
@@ -667,6 +788,7 @@ function mount(){
    return;
   }
   if(a==='wide-finalize'){
+   if(wideCloud()){if(typeof window.MT_PS_CONFIRM==='function')window.MT_PS_CONFIRM('Catat Penetapan K-Wide?','Gunakan hanya kontrak resmi dan target yang sudah tersimpan.',()=>wideContractAction('finalize'));return}
    let d;try{d=collectWide(root)}catch(e){toast(e.message||String(e));return}
    const contract=d.contract,active=list().filter(x=>x.psListStatus!=='Arsip'&&!x.arsip);
    if(!can()){toast('Tidak memiliki akses pencatatan kontrak.');return}

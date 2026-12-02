@@ -704,3 +704,60 @@ button.ps27-pkpi.navy:hover{border-color:#0a4277}
 #app .ps27.ps27-clearance .ps27-smart-actions>.btn{height:36px;min-height:36px;min-width:0;padding:0 9px;white-space:nowrap;font-size:12px}
 @media(max-width:1200px){#app .ps27.ps27-clearance .ps27-smart-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){#app .ps27.ps27-clearance .ps27-smart-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#app .ps27.ps27-clearance .ps27-smart-filters,#app .ps27.ps27-clearance .ps27-smart-actions{flex-wrap:wrap;width:100%;justify-content:flex-start}#app .ps27.ps27-clearance .ps27-smart-filters>.mt-tabsearch{max-width:none!important}#app .ps27.ps27-clearance .ps27-smart-actions>.btn{flex:1 0 auto}}
+
+/* 261201 · K-Wide compact, responsive and explicit save states. Scoped to Penetapan Program. */
+#app .ps27 .ps27-kwide{padding:16px;min-width:0}
+#app .ps27 .ps27-kwide .ps27-cardtop{align-items:flex-start;margin-bottom:10px}
+#app .ps27 .ps27-wide-caption{margin:4px 0 0;color:#64748b;font-size:12px;line-height:1.4}
+#app .ps27 .ps27-wide-summary{gap:10px;margin:0 0 14px}
+#app .ps27 .ps27-wide-summary>div{padding:10px 13px;border-radius:8px;background:#f7f9fc;border-color:#dce5ef;border-top:2px solid #d5e2f2}
+#app .ps27 .ps27-wide-summary b{font-size:11px;letter-spacing:.04em}
+#app .ps27 .ps27-wide-summary strong{font-size:21px;font-variant-numeric:tabular-nums}
+#app .ps27 .ps27-wide-contractbox{border:1px solid #dce5ef;border-radius:8px;background:#fff;padding:10px 12px;margin:0 0 14px}
+#app .ps27 .ps27-wide-sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+#app .ps27 .ps27-wide-sectionhead strong{font-size:13px;color:#14365a}
+#app .ps27 .ps27-wide-sectionhead>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+#app .ps27 .ps27-wide-sectionhead small{font-size:11px;color:#64748b}
+#app .ps27 .ps27-wide-targethead{margin:0 0 8px}
+#app .ps27 .ps27-kwide-contract{grid-template-columns:minmax(0,1.1fr) minmax(0,.75fr) minmax(0,1.4fr) minmax(0,1fr);margin:8px 0 0;gap:10px}
+#app .ps27 .ps27-kwide-contract label{white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.35}
+#app .ps27 .ps27-kwide-contract input{height:35px;box-sizing:border-box}
+#app .ps27 .ps27-kwide-tabs{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#app .ps27 .ps27-kwide-tabs button{height:36px;padding:6px 10px;font:700 12px 'Inter',sans-serif}
+#app .ps27 .ps27-kwide-tabs button.on{background:#fff;border-bottom:3px solid #eab308;color:#12365e}
+#app .ps27 .ps27-kwide-tablewrap{border:1px solid #dce5ef;border-top:0;border-radius:0 0 8px 8px;overflow-x:auto;max-width:100%}
+#app .ps27 .ps27-kwide-table{table-layout:fixed;width:100%;min-width:1080px;border-collapse:collapse}
+#app .ps27 .ps27-kwide-table th{white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important;line-height:1.35!important;padding:9px 7px!important;font-size:11px!important;vertical-align:middle;text-transform:none;letter-spacing:0;min-width:0}
+#app .ps27 .ps27-kwide-table td{padding:8px 7px!important;vertical-align:top;white-space:normal!important;overflow-wrap:anywhere;min-width:0;font-size:12px}
+#app .ps27 .ps27-kwide-table th:first-child,#app .ps27 .ps27-kwide-table td:first-child{text-align:center}
+#app .ps27 .ps27-kwide-table th:nth-child(5),#app .ps27 .ps27-kwide-table th:nth-child(6),#app .ps27 .ps27-kwide-table th:last-child{text-align:center}
+#app .ps27 .ps27-kwide-table td b{display:block;line-height:1.4;font-size:12px}
+#app .ps27 .ps27-kwide-table td small{margin-top:3px;font-size:10.5px;line-height:1.4}
+#app .ps27 .ps27-kwide-table textarea,#app .ps27 .ps27-kwide-table input{font:500 12px 'Inter',sans-serif;min-width:0;padding:7px;box-sizing:border-box}
+#app .ps27 .ps27-kwide-table input{height:34px}
+#app .ps27 .ps27-kwide-table input[type=number]{text-align:center;font-variant-numeric:tabular-nums}
+#app .ps27 .ps27-kwide-table textarea{min-height:64px;line-height:1.45}
+#app .ps27 .ps27-kwide-table input:focus,#app .ps27 .ps27-kwide-table textarea:focus,#app .ps27 .ps27-kwide-contract input:focus{outline:2px solid #c3d6ed;outline-offset:0;border-color:#426f9e}
+#app .ps27 .ps27-kwide input[readonly],#app .ps27 .ps27-kwide textarea[readonly]{background:#f5f7fa;color:#607087}
+#app .ps27 .ps27-kwide-table tbody tr:nth-child(even){background:#fafbfd}
+#app .ps27 .ps27-kwide-table tfoot th{font-variant-numeric:tabular-nums;background:#eef3fa}
+#app .ps27 .ps27-wide-actions{text-align:center}
+#app .ps27 .ps27-wide-state{display:inline-block;border-radius:4px;font:650 10px/1.3 'Inter',sans-serif;padding:4px 6px;background:#f1f4f8;color:#66768b;max-width:100%;white-space:normal}
+#app .ps27 .ps27-wide-state[data-state=saved]{background:#eaf5ed;color:#27613e}
+#app .ps27 .ps27-wide-state[data-state=dirty]{background:#fff4d5;color:#805600}
+#app .ps27 .ps27-wide-state[data-state=error]{background:#fce9e9;color:#a42727}
+#app .ps27 .ps27-kwide .btn.ps27-wide-primary{background:#f4bf39!important;border:1px solid #d6a218!important;color:#102d4e!important;font-weight:750;min-height:34px;white-space:nowrap;box-shadow:0 1px 2px #102d4e12}
+#app .ps27 .ps27-kwide .btn.ps27-wide-primary:hover:not(:disabled){background:#e9ad1c!important}
+#app .ps27 .ps27-kwide .btn.ps27-wide-secondary,#app .ps27 .ps27-kwide .btn.ps27-wide-rowbtn{background:#163b63!important;color:#fff!important;border:1px solid #163b63!important;font-weight:700}
+#app .ps27 .ps27-kwide .btn.ps27-wide-rowbtn{display:block;width:100%;margin:5px 0 0;min-height:29px;padding:5px 6px;font-size:11px}
+#app .ps27 .ps27-kwide .btn.ps27-wide-secondary:hover:not(:disabled),#app .ps27 .ps27-kwide .btn.ps27-wide-rowbtn:hover:not(:disabled){background:#24537e!important}
+#app .ps27 .ps27-kwide .btn.ps27-wide-link{padding:3px 6px;color:#64748b;background:transparent;border:0;font-size:10px;min-height:22px}
+#app .ps27 .ps27-kwide .btn[hidden]{display:none!important}
+#app .ps27 .ps27-kwide .btn:disabled{opacity:.48;cursor:not-allowed}
+#app .ps27 .ps27-kwide-foot{gap:10px;margin-top:12px}
+#app .ps27 .ps27-approval-panel .ps27-minimetrics{display:flex;gap:20px;flex-wrap:wrap;padding:10px 12px;background:#f5f8fc;border:1px solid #e1e8f1;border-radius:8px}
+#app .ps27 .ps27-approval-panel .ps27-warning{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;line-height:1.5;border:1px solid #e6cf91;background:#fffbef;border-radius:8px}
+#app .ps27 .ps27-approval-panel .ps27-table th,#app .ps27 .ps27-approval-panel .ps27-table td{white-space:normal;overflow-wrap:anywhere}
+#app .ps27 .ps27-approval-panel .ps27-footer{gap:12px;flex-wrap:wrap}
+@media(max-width:1050px){#app .ps27 .ps27-kwide-contract{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#app .ps27 .ps27-kwide-contract{grid-template-columns:1fr}#app .ps27 .ps27-wide-sectionhead,#app .ps27 .ps27-kwide-foot{flex-wrap:wrap}}
