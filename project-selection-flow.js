@@ -521,7 +521,7 @@ function programModal(p){
  const body='<div class="pswf-form-grid">'+
  field('nama','Nama Program Transformasi',p?.nama||'','text',true,'maxlength="180"')+
  field('kodeResmi','Kode Program Resmi (opsional; sesuai dokumen penetapan)',p?.kodeResmi||'','text',false,'maxlength="80"')+
- sel('jenis','Jenis Program',['Berkelanjutan','Tematik','Lainnya'],p?.jenis||'Berkelanjutan')+
+ sel('jenis','Jenis Program',['ISTK','Berkelanjutan','Tematik','Lainnya'],p?.jenis||(y>=2027?'ISTK':'Berkelanjutan'))+
  sel('uic','UIC Utama',units(),p?.uic||'BaTii')+
  field('pend','UIC Pendukung (pisahkan koma)',p?.pend||'')+
  field('sponsor','Sponsor / Penanggung Jawab',p?.sponsor||'')+
