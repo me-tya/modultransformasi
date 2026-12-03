@@ -749,7 +749,10 @@ button.ps27-pkpi.navy:hover{border-color:#0a4277}
 #app .ps27 .ps27-kwide .btn.ps27-wide-primary{background:#f4bf39!important;border:1px solid #d6a218!important;color:#102d4e!important;font-weight:750;min-height:34px;white-space:nowrap;box-shadow:0 1px 2px #102d4e12}
 #app .ps27 .ps27-kwide .btn.ps27-wide-primary:hover:not(:disabled){background:#e9ad1c!important}
 #app .ps27 .ps27-kwide .btn.ps27-wide-secondary,#app .ps27 .ps27-kwide .btn.ps27-wide-rowbtn{background:#163b63!important;color:#fff!important;border:1px solid #163b63!important;font-weight:700}
-#app .ps27 .ps27-kwide .btn.ps27-wide-rowbtn{display:block;width:100%;margin:5px 0 0;min-height:29px;padding:5px 6px;font-size:11px}
+#app .ps27 .ps27-kwide-table .ps27-wide-actions .ps27-wide-state[data-state=empty]{display:none}
+#app .ps27 .ps27-kwide .btn.ps27-wide-rowbtn{display:flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;min-height:32px;margin:0 auto;padding:0;border-radius:6px;box-sizing:border-box}
+#app .ps27 .ps27-kwide .ps27-wide-state:not([data-state=empty])+.ps27-wide-rowbtn{margin-top:5px}
+#app .ps27 .ps27-kwide .btn.ps27-wide-rowbtn svg{flex:none;pointer-events:none}
 #app .ps27 .ps27-kwide .btn.ps27-wide-secondary:hover:not(:disabled),#app .ps27 .ps27-kwide .btn.ps27-wide-rowbtn:hover:not(:disabled){background:#24537e!important}
 #app .ps27 .ps27-kwide .btn.ps27-wide-link{padding:3px 6px;color:#64748b;background:transparent;border:0;font-size:10px;min-height:22px}
 #app .ps27 .ps27-kwide .btn[hidden]{display:none!important}
