@@ -16,7 +16,7 @@ const ws=()=>{S.ui.ps27=S.ui.ps27||{sourceYear:2026,selected:[],search:'',sub:'i
 const TABS=[['usulan','Usulan Program'],['mapping','Pemetaan Proyek'],['prioritasi','Prioritasi'],['charter','Charter Program'],['penetapan-program','Penetapan Program'],['rkmk','Draft RKMK']];
 const ISTK_TABS=TABS.filter(t=>t[0]!=='prioritasi').map(t=>t[0]==='rkmk'?['rkmk','Draft RKMK ISTK']:t);
 function laneNav(active){
- const choices=[['istk','ISTK','Program & Proyek ISTK'],['non','Non-ISTK','Clearance Proyek Non ISTK']];
+ const choices=[['istk','ISTK','Program & Proyek ISTK'],['non','Non-ISTK','Usulan Proyek Non-ISTK']];
  return '<div class="ps27-header-lane"><span class="ps27-lane-label">Jalur</span><div class="ps27-lane-seg" role="group" aria-label="Jalur Project Selection">'+choices.map(([k,label,tip])=>'<button type="button" class="'+(active===k?'on':'')+'" aria-pressed="'+(active===k)+'" data-ps27-lane="'+k+'" title="'+E(tip)+'" aria-label="'+E(tip)+'">'+E(label)+'</button>').join('')+'</div><div class="ps27-lane-seg" role="group" aria-label="Peta Rencana bersama"><button type="button" class="'+(active==='peta'?'on':'')+'" aria-pressed="'+(active==='peta')+'" data-ps27-lane="peta" title="Konsolidasi ISTK dan Non-ISTK">Peta Rencana</button></div></div>';
 }
 function switchLane(lane){
@@ -95,7 +95,7 @@ function count(p){return p?(p.psProjects||[]).length:0;}
 const TOP_HELP={
  usulan:'Susun usulan program: Riwayat Program hanya referensi untuk menyalin data, sedangkan penambahan dan penyuntingan substansi dilakukan di Usulan Program.',
  mapping:'Gunakan Riwayat Proyek untuk mengambil referensi proyek lintas tahun ke program tujuan tanpa mengubah WBS atau realisasi historis. Lengkapi usulan di tab berikutnya.',
- prioritasi:'Untuk 2027 ke atas, gate dan penilaian hanya berlaku bagi Non-ISTK. Hasil clearance final menjadi masukan Peta Rencana bersama.',
+ prioritasi:'Kelola daftar usulan Non-ISTK tanpa prioritisasi.',
  charter:'Susun Charter Program dan rencana kerja sebagai dasar usulan program lintas unit.',
  'penetapan-program':'Kelola target output program TW I–IV dan kontrak kinerja K-Wide, lalu tetapkan program beserta seluruh proyek terpilih dalam satu submenu. WBS disusun setelah penetapan.',
  rkmk:'Susun dan reviu narasi Draft RKMK berdasarkan sumber program untuk tahun aktif.'
@@ -169,7 +169,7 @@ function filter(p){
  const title={
   'usulan':'Usulan Program',
   'mapping':'Pemetaan Proyek',
-  'prioritasi':yr()>=2027?'Clearance Proyek Non ISTK':'Prioritasi',
+  'prioritasi':yr()>=2027?'Usulan Proyek Non-ISTK':'Prioritasi',
   'charter':'Charter Program',
   'penetapan-program':'Penetapan Program',
   'rkmk':'Draft RKMK'
@@ -324,29 +324,12 @@ function methodChooser(p,ro){
  '<button type="button" class="ps27-mcard" data-ps27-setmethod="kka"'+(ro?' disabled':'')+'><i>MCDA</i><b>Proyek ISTK langsung diprioritaskan</b><span>Tidak perlu menilai proyek ISTK. Yang dinilai hanya usulan di luar ISTK terhadap pagu & SDM.</span><em>Cocok bila semua proyek program sudah pasti (ISTK)</em></button></div></div>';
 }
 /* 2027+: proyek ISTK otomatis terpilih (tidak diprioritaskan). Prioritasi = clearance usulan Non-ISTK yang masuk ke Pusakti; default MCDA, SMART sebagai pembanding. */
-if(typeof window!=='undefined')window.MT_PS_PICK_OVERRIDE=()=>{try{return state().tab==='prioritasi'&&yr()>=2027&&window.MT_PS_KKA&&window.MT_PS_KKA.nonMethod()==='smart'?window.MT_PS_KKA.nonSmartP():null}catch(_){return null}};
+if(typeof window!=='undefined')window.MT_PS_PICK_OVERRIDE=()=>null;
+/* V2: register usulan saja, tanpa scoring, ranking, alokasi atau finalisasi prioritas. */
 function nonIstkPrio(stageHtml=null){
- const K=window.MT_PS_KKA;if(!K)return (stageHtml||'')+'<div class="ps27-card ps27-empty">Memuat…</div>';
- const m=K.nonMethod();
- const seg='<div class="kka-method" role="radiogroup" aria-label="Metode penilaian usulan Non-ISTK"><span>Metode</span><div class="kka-mseg">'+[['kka','MCDA','Metode utama (Kertas Kerja A Pusakti): gate G1–G4, K1–K7, peringkat, pagu & SDM.'],['smart','SMART','Pembanding: 12 kriteria SMART dengan ambang skor.']].map(o=>'<label title="'+E(o[2])+'" class="'+(m===o[0]?'on':'')+'"><input type="radio" data-ps27-nmethod="'+o[0]+'" name="ps27-nmethod" value="'+o[0]+'"'+(m===o[0]?' checked':'')+'>'+o[1]+'</label>').join('')+'</div></div>';
- const intro='<div class="ps27-clear"><b>Clearance usulan Non-ISTK</b><span>Yang dinilai di sini hanya usulan proyek di luar ISTK yang diajukan ke Pusakti, untuk menentukan mana yang <b>boleh lanjut</b> dan mana yang <b>di-drop</b>. Proyek ISTK otomatis terpilih dan tidak perlu dinilai.</span></div>';
- const p=m==='smart'?current():(current()||{id:'',psProjects:[]}),ro=m==='smart'?I.readonly(p):false;
- const threshold=m==='smart'?'<label class="ps27-smart-threshold">Ambang skor &gt; <input type="number" id="pswf-threshold" min="0" max="99" value="'+E(p.psThreshold??80)+'" '+(ro?'disabled':'')+' aria-label="Ambang skor SMART"> %</label>':'';
- const search=m==='smart'?(typeof MT_TABSEARCH==='function'?MT_TABSEARCH:()=>'')('ps-prioritasi',localFilter().search,'Cari usulan, UIC…'):'';
- const smartToolbar=()=>{
-  const f=localFilter(),mode=ws().smartRankMode==='ue'?'ue':'all',units=[...new Set((p.psProjects||[]).map(x=>String(x.uic||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
-  const unit=String(f.unit||'all'),edit=!!ME&&['SA','PMOK'].includes(ME.role);
-  return '<div class="ps27-smart-tools" role="group" aria-label="Filter dan aksi SMART"><div class="ps27-smart-filters">'+
-   '<select data-ps27-smart-mode aria-label="Mode ranking SMART"><option value="all"'+(mode==='all'?' selected':'')+'>Ranking semua UE I</option><option value="ue"'+(mode==='ue'?' selected':'')+'>Ranking per UE I</option></select>'+
-   '<select data-ps27-unit aria-label="Filter UE I"><option value="all">UE I: Semua</option>'+[...new Set([...units,...(unit!=='all'?[unit]:[])])].map(v=>'<option value="'+E(v)+'"'+(unit===v?' selected':'')+'>UE I: '+E(v)+'</option>').join('')+'</select>'+search+'</div>'+
-   '<div class="ps27-smart-actions">'+threshold+
-   (edit?'<button type="button" class="btn pri" data-kka-nonadd title="Tambah usulan pada master Non-ISTK">+ Usulan</button>':'')+
-   '<button type="button" class="btn" data-kka-smart-template title="Unduh template Excel SMART beserta rubrik C1–C12">↓ Template</button>'+
-   (edit?'<button type="button" class="btn" data-kka-smart-import title="Impor penilaian SMART dari Excel">↑ Impor</button>':'')+
-   '<button type="button" class="btn" data-kka-smart-export title="Unduh hasil penilaian SMART">↓ Excel</button></div></div>';
- };
- return (stageHtml==null?intro:'')+K.page(p,{nonOnly:true,stageHtml,readOnly:ro,methodHtml:seg,smart:m==='smart',smartBody:sub=>sub==='criteria'?I.criteriaPage(p):sub==='ref'||sub==='literature'?I.referencePage(p):I.projectsPage(p,{toolbar:smartToolbar(),rankMode:ws().smartRankMode==='ue'?'ue':'all'})});
-
+ const K=window.MT_PS_KKA;
+ if(!K)return '<div class="ps27-card ps27-empty">Memuat…</div>';
+ return (stageHtml||'')+'<div class="kka kka-group-content mtv2-non-register">'+K.usulanHtml(true,true)+'</div>';
 }
 function prioritasi(p){
  if(yr()>=2027)return nonIstkPrio();
@@ -690,12 +673,12 @@ function petaRencana(){
  const kind=['all','ISTK','Non-ISTK'].includes(ws().planKind)?ws().planKind:'all';
  const rows=m.istk.concat(m.non).filter(r=>kind==='all'||r.kind===kind);
  const tabs=[['all','Semua',m.istk.length+m.non.length],['ISTK','ISTK',m.istk.length],['Non-ISTK','Non-ISTK',m.non.length]];
- return '<section class="ps27-card"><div class="ps27-cardtop"><div><h3>Peta Rencana '+E(y)+'</h3><small>Konsolidasi hasil penetapan ISTK dan hasil clearance Non-ISTK. Data ditarik dari sumber masing-masing, tanpa input ulang.</small></div><span class="ps27-status">Hanya baca</span></div>'+
+ return '<section class="ps27-card"><div class="ps27-cardtop"><div><h3>Peta Rencana '+E(y)+'</h3><small>Konsolidasi penetapan ISTK dan histori hasil Non-ISTK yang telah final pada versi sebelumnya.</small></div><span class="ps27-status">Hanya baca</span></div>'+
  '<div class="ps27-filter" style="margin:0 0 6px"><label>Tahun Anggaran <select data-ps27-year aria-label="Tahun Peta Rencana">'+[...new Set([2027,2028,2029,y])].sort((a,b)=>a-b).map(n=>'<option value="'+n+'" '+(n===y?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'+
  '<div class="ps27-minitabs" role="tablist" aria-label="Filter klasifikasi Peta Rencana">'+tabs.map(([k,l,n])=>'<button type="button" role="tab" class="'+(kind===k?'on':'')+'" aria-selected="'+(kind===k)+'" data-ps27-plan-kind="'+E(k)+'">'+E(l)+' · '+n+'</button>').join('')+'</div>'+
  '<div class="ps27-tablewrap"><table class="ps27-table"><colgroup><col style="width:5%"><col style="width:13%"><col style="width:34%"><col style="width:19%"><col style="width:12%"><col style="width:17%"></colgroup><thead><tr><th>No</th><th>Klasifikasi</th><th>Proyek</th><th>Program ISTK</th><th>UIC</th><th>Status / sumber</th></tr></thead><tbody>'+
- (rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+E(r.kind)+'</b></td><td><b>'+E(r.name)+'</b><small>'+E(r.code)+'</small></td><td>'+E(r.program)+'</td><td>'+E(r.uic)+'</td><td>'+E(r.status)+'<small>'+E(r.source)+'</small></td></tr>').join(''):'<tr><td colspan="6">Belum ada proyek dari hasil penetapan atau clearance final pada filter ini.</td></tr>')+
- '</tbody></table></div><div class="ps27-clear"><b>Dasar konsolidasi</b><span>ISTK: '+m.draft+' program belum ditetapkan dan tidak masuk daftar. Non-ISTK: '+(m.final?'menggunakan hasil MCDA final v'+E(m.final.version||'—')+'; hanya rekomendasi didanai yang ditampilkan.':'belum ada hasil MCDA final. Finalisasi hasil di jalur Non-ISTK.')+' Rekomendasi pendanaan bukan pengesahan Peta Rencana secara hukum. Draft RKMK ISTK tetap tersedia di jalur ISTK.</span></div></section>';
+ (rows.length?rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+E(r.kind)+'</b></td><td><b>'+E(r.name)+'</b><small>'+E(r.code)+'</small></td><td>'+E(r.program)+'</td><td>'+E(r.uic)+'</td><td>'+E(r.status)+'<small>'+E(r.source)+'</small></td></tr>').join(''):'<tr><td colspan="6">Belum ada hasil penetapan atau histori hasil final pada filter ini.</td></tr>')+
+ '</tbody></table></div><div class="ps27-clear"><b>Dasar konsolidasi</b><span>ISTK: '+m.draft+' program belum ditetapkan dan tidak masuk daftar. Non-ISTK: '+(m.final?'menggunakan histori hasil final v'+E(m.final.version||'—')+'; hanya histori rekomendasi didanai yang ditampilkan.':'belum ada histori hasil final. Usulan baru tidak otomatis masuk Peta Rencana.')+' Rekomendasi pendanaan bukan pengesahan Peta Rencana secara hukum. Draft RKMK ISTK tetap tersedia di jalur ISTK.</span></div></section>';
 }
 function page(){
  // The selected year's data, filter label and list heading must resolve from one value
@@ -710,7 +693,7 @@ function page(){
  const p=current(),T=list(),countAll=T.reduce((n,x)=>n+count(x),0),clearance=split&&u.tab==='prioritasi',tabs=split?ISTK_TABS:TABS;
  let h=vh('PS','pmo','Project Selection',split?'Pengelolaan usulan program dan seleksi proyek.':'Usulkan program, petakan proyek, prioritaskan, susun charter dan tetapkan dasar WBS.',split?laneNav(u.tab==='peta'?'peta':clearance?'non':'istk'):'');
  h+='<section class="pswf ps27'+(split?' ps27-split':'')+(clearance?' ps27-clearance':'')+'" aria-label="Project Selection">';
- if(clearance)return h+nonIstkPrio(filter(p)+actionBar(p))+'</section>';
+ if(clearance)return h+nonIstkPrio()+'</section>';
  if(split&&u.tab==='peta')return h+petaRencana()+'</section>';
  h+='<div class="pm-stage-shell ps27-stage"><nav class="ptabs pmo-journey ps27-tabs" role="tablist" aria-label="Submenu Project Selection">'+
  tabs.map((t,i)=>'<button type="button" role="tab" title="'+E(TOP_HELP[t[0]]||'')+'" aria-selected="'+(u.tab===t[0])+'" class="'+(u.tab===t[0]?'on':'')+'" data-ps27-tab="'+t[0]+'"><span><em>'+(''+(i+1))+'</em> '+t[1]+'</span>'+(t[0]==='usulan'&&T.length?'<b>'+T.length+'</b>':t[0]==='mapping'&&countAll?'<b>'+countAll+'</b>':'')+'</button>').join('')+
@@ -740,7 +723,7 @@ function mount(){
   ev.stopImmediatePropagation();
   if(b.hasAttribute('data-mt-filter-icon')){ws().filterOpen=!ws().filterOpen;save();render();return}
   if(b.dataset.ps27Lane){switchLane(b.dataset.ps27Lane);return}
-  if(b.dataset.ps27Nmethod){const K=window.MT_PS_KKA;if(K&&K.nonMethod()!==b.dataset.ps27Nmethod){K.setNonMethod(b.dataset.ps27Nmethod);ws().prioritySub='ranking';render()}return}
+  if(b.dataset.ps27Nmethod){if(yr()>=2027)return;const K=window.MT_PS_KKA;if(K&&K.nonMethod()!==b.dataset.ps27Nmethod){K.setNonMethod(b.dataset.ps27Nmethod);ws().prioritySub='ranking';render()}return}
   if(b.dataset.ps27Setmethod){const p=I.pickedProgram();if(!p||I.readonly(p))return;const v=b.dataset.ps27Setmethod;
    const go=()=>{p.psMethod=v;p.psPrioritize=v==='smart';ws().prioritySub='ranking';try{log('Pilih metode prioritisasi',p.nama+' → '+(v==='kka'?'MCDA':'SMART'))}catch(_){}save();render();toast('Metode '+(v==='kka'?'MCDA':'SMART')+' dipilih untuk program ini.')};
    const n=(p.psProjects||[]).length;
@@ -938,7 +921,7 @@ function helpPage(tab){
  const items=[
   ['usulan','Usulan Program','Cari riwayat, buat dan lengkapi usulan, business case, manfaat, stakeholder, risiko, tata kelola, serta dokumen portofolio.'],
   ['mapping','Pemetaan Proyek','Pilih proyek lintas tahun dari riwayat, kelola identitas usulan, hasil pemetaan, dan dokumen usulan proyek tanpa menyalin WBS historis.'],
-  ['prioritasi',yr()>=2027?'Clearance Proyek Non ISTK':'Prioritasi','Mulai 2027: proyek ISTK otomatis terpilih. Prioritasi hanya untuk clearance usulan Non-ISTK yang diajukan ke Pusakti (lanjut atau drop) — metode utama MCDA (gate G1–G4, K1–K7, pagu & SDM), SMART sebagai pembanding. Tahun 2026 ke bawah tetap per program.'],
+  ['prioritasi',yr()>=2027?'Usulan Proyek Non-ISTK':'Prioritasi','Mulai 2027: proyek ISTK otomatis terpilih. Jalur Non-ISTK hanya berisi daftar usulan dan informasi pendukung. Tahun 2026 ke bawah mempertahankan histori per program.'],
   ['charter','Charter Program','Susun charter tingkat program (tujuan, latar belakang, terobosan, output, outcome, milestone, risiko) sebagai dasar penetapan program dan Draft RKMK. Tujuh bagian dokumen proyek disusun per proyek di Project Management › Perencanaan.'],
   ['penetapan-program','Penetapan Program','Catat kontrak K-Wide, target TW I–IV, dan tetapkan program beserta proyek terpilih dalam satu proses.'],
   ['rkmk','Draft RKMK','Tinjau narasi, cek konsistensi tahun tujuan, lengkapi catatan reviu, dan ekspor rancangan Word.']
@@ -987,7 +970,7 @@ function helpPage(tab){
    ['08','Kontrak dan penetapan','Periksa target K-Wide TW I–IV, nomor/tanggal/pejabat, dokumen kontrak dan proyek terpilih sebelum penetapan.','penetapan-program'],
    ['09','Reviu RKMK','Periksa substansi tahun tujuan, penanggung jawab dan keluaran sebelum mengunduh rancangan Word.','rkmk']
   ];
-  if(yr()>=2027){tasks.splice(5,1);tasks.forEach((x,i)=>x[0]=String(i+1).padStart(2,'0'));tasks.push(['N','Clearance Proyek Non ISTK','Buka jalur clearance tersendiri: lengkapi Usulan Non-ISTK dan gate G1–G4, nilai K1–K7, cek Anggaran & SDM, analisis bila diperlukan, lalu simpan Riwayat Hasil. ISTK tidak dinilai.','prioritasi:mcda-non'])}
+  if(yr()>=2027){tasks.splice(5,1);tasks.forEach((x,i)=>x[0]=String(i+1).padStart(2,'0'));tasks.push(['N','Usulan Proyek Non-ISTK','Buka jalur Non-ISTK untuk mengelola usulan, pemetaan EA, dan estimasi biaya, durasi, serta SDM. Tidak dilakukan prioritisasi.','prioritasi:mcda-non'])}
   return '<div class="ps27-sheet">'+ps27SheetHead('CARA PENGISIAN · PRAKTIS','Langkah Pengisian dari Hulu ke Hilir','Panduan pengisian mengikuti form dan tab yang benar-benar tersedia pada Project Selection.')+
    '<div class="ps27-sheet-grid ps27-sheet-grid3">'+tasks.map(x=>ps27SheetCard(x[0],x[1],x[2],ps27SheetJump('Buka form',x[3]))).join('')+'</div>'+
    ps27SheetNote('Kapan pekerjaan dianggap selesai?','Setiap tahap perlu diperiksa sesuai kelengkapan, otoritas dan dokumen pendukung. Mengisi form, menekan Simpan atau mendapatkan skor SMART bukan otomatis penetapan.','gold')+'</div>';
@@ -1035,14 +1018,14 @@ function sheetPage(tab){
   const steps=[
    ['01','Usulan Program','ISTK','Sasaran strategis, mandat/kebutuhan, riwayat program atau usulan baru.','Pilih tahun; salin riwayat bila perlu; lengkapi identitas, business case, manfaat (baseline, target, benefit owner), stakeholder, risiko, tata kelola dan reviu. Buat dokumen dari isian.','Usulan program tahun tujuan; Dokumen Program dan Dokumen Portofolio (jika digenerasi).','usulan:detail','Ke Pemetaan Proyek'],
    ['02','Pemetaan Proyek','ISTK','Usulan program, riwayat proyek atau usulan baru.','Petakan proyek ISTK ke program tujuan; lengkapi ruang lingkup, jenis inisiatif, UIC, pemilik probis, estimasi biaya, durasi dan SDM.','Daftar usulan proyek per program; Dokumen Usulan Proyek bila dibuat.','mapping:proposal','Ke Charter Program'],
-   ['N','Clearance Proyek Non ISTK','JALUR TERPISAH · 2027+','Usulan pengembangan SI di luar ISTK, kajian kebutuhan, pemetaan EA, estimasi biaya/durasi/SDM, bobot, pagu dan kapasitas.','Usulan Non-ISTK: lengkapi data dan gate. Prioritasi & Hasil: nilai K1–K7 → peringkat → simulasi Anggaran & SDM (ISTK lebih dulu) → Analisis opsional → simpan Riwayat Hasil. Metode & Kriteria: MCDA utama, SMART pembanding.','Daftar usulan dan peringkat Non-ISTK; rekomendasi alokasi/cadangan; snapshot Draft/Final untuk forum clearance.','prioritasi:mcda-non','Ke forum telaah SI, bukan Charter ISTK'],
+   ['N','Usulan Proyek Non-ISTK','JALUR USULAN · 2027+','Usulan pengembangan SI di luar ISTK, kajian kebutuhan, pemetaan EA, estimasi biaya/durasi/SDM, bobot, pagu dan kapasitas.','Lengkapi identitas, deskripsi, pemetaan EA, dan estimasi biaya, durasi serta SDM. Tidak ada penilaian atau pemeringkatan.','Daftar usulan Non-ISTK beserta informasi dan estimasi pendukung.','prioritasi:mcda-non','Register Non-ISTK, bukan Charter ISTK'],
    ['03','Charter Program','ISTK','Dokumen Program, cakupan proyek ISTK dan target manfaat.','Susun charter tingkat program: latar belakang, tujuan, terobosan, output, outcome, key milestones, risiko dan pengelola. Periksa pratinjau; unduh charter.','Charter Program sebagai bahan penetapan dan sumber isi kerangka RKMK.','charter','Ke Penetapan Program'],
    ['04','Penetapan Program','ISTK','Charter, daftar proyek terpilih, kesiapan dokumen, target output TW I–IV dan kontrak K-Wide.','Lengkapi target; catat kontrak K-Wide yang ditetapkan beserta metadata/dokumen; pastikan program tercakup dan persyaratan terpenuhi. Tetapkan program beserta proyek melalui aksi berwenang.','Program dan cakupan proyek berstatus Ditetapkan; target K-Wide tercatat; acuan WBS baru.','penetapan-program','Ke Project Management dan Draft RKMK'],
    ['05','Draft RKMK','ISTK','Program tahun aktif yang dipilih, Charter Program, judul dan data kerangka naskah.','Kompilasi daftar program, uraian dan milestone dari charter; pratinjau dan unduh kerangka DOCX; lengkapi bagian umum di Word. Setelah keputusan resmi, unggah PDF TTE dan metadata KMK.','Kerangka RKMK (.docx); versi arsip RKMK Ditetapkan bila PDF TTE diunggah.','rkmk','Dokumen penetapan / arsip resmi']
   ];
   const blocks=[...steps.filter(x=>x[0]!=='N'),...steps.filter(x=>x[0]==='N')].map(x=>'<article class="ps27-ipo-row'+(x[0]==='N'?' ps27-ipo-row-non':'')+'"><div class="ps27-ipo-step"><span class="ps27-sheet-number">'+x[0]+'</span><div><h4>'+E(x[1])+'</h4><small>'+E(x[2])+'</small></div>'+ps27SheetJump('Buka',x[6])+'</div><div class="ps27-ipo-cell"><span class="ps27-ipo-label">INPUT</span><p>'+E(x[3])+'</p></div><div class="ps27-ipo-cell process"><span class="ps27-ipo-label">PROSES</span><p>'+E(x[4])+'</p></div><div class="ps27-ipo-cell output"><span class="ps27-ipo-label">OUTPUT</span><p>'+E(x[5])+'</p><small class="ps27-ipo-next">'+E(x[7])+'</small></div></article>').join('');
-  return '<div class="ps27-sheet ps27-ipo">'+ps27SheetHead('PROJECT SELECTION · 2027+','Alur Project Selection: Input → Proses → Output','Lima tahap Program & Proyek ISTK dan satu jalur Clearance Proyek Non ISTK yang independen. Simulasi Anggaran & SDM menghubungkan keduanya tanpa mencampur proses penetapan.')+
-   '<div class="ps27-ipo-map"><div class="ps27-ipo-lane"><b>ISTK</b><div>'+['Usulan Program','Pemetaan Proyek','Charter Program','Penetapan Program'].map(s=>'<span>'+E(s)+'</span>').join('<i>›</i>')+'<i>›</i><span class="ps27-ipo-end">WBS baru (PM)</span></div><small>Charter juga menjadi sumber Draft RKMK. Prioritasi tidak menilai proyek ISTK.</small></div><div class="ps27-ipo-lane non"><b>NON-ISTK</b><div>'+['Usulan SI','Gate G1–G4','Skor & Peringkat','Anggaran & SDM','Riwayat Hasil'].map(s=>'<span>'+E(s)+'</span>').join('<i>›</i>')+'<i>›</i><span class="ps27-ipo-end">Forum clearance</span></div><small>Analisis opsional sebelum simpan hasil; tidak otomatis masuk Charter, Penetapan Program, Draft RKMK atau WBS ISTK.</small></div></div>'+
+  return '<div class="ps27-sheet ps27-ipo">'+ps27SheetHead('PROJECT SELECTION · 2027+','Alur Project Selection: Input → Proses → Output','Lima tahap Program & Proyek ISTK dan satu jalur Usulan Proyek Non-ISTK yang independen. Simulasi Anggaran & SDM menghubungkan keduanya tanpa mencampur proses penetapan.')+
+   '<div class="ps27-ipo-map"><div class="ps27-ipo-lane"><b>ISTK</b><div>'+['Usulan Program','Pemetaan Proyek','Charter Program','Penetapan Program'].map(s=>'<span>'+E(s)+'</span>').join('<i>›</i>')+'<i>›</i><span class="ps27-ipo-end">WBS baru (PM)</span></div><small>Charter juga menjadi sumber Draft RKMK. Prioritasi tidak menilai proyek ISTK.</small></div><div class="ps27-ipo-lane non"><b>NON-ISTK</b><div>'+['Usulan SI','Pemetaan EA','Estimasi biaya & SDM'].map(s=>'<span>'+E(s)+'</span>').join('<i>›</i>')+'<i>›</i><span class="ps27-ipo-end">Register usulan</span></div><small>Usulan tidak otomatis masuk Charter, Penetapan Program, Draft RKMK atau WBS ISTK.</small></div></div>'+
    '<div class="ps27-sheet-subhead"><h4>Rincian input, proses dan output kedua jalur</h4><span>Klik Buka untuk menuju menu</span></div><div class="ps27-ipo-table"><div class="ps27-ipo-cols"><span>TAHAP</span><span>INPUT · bahan awal</span><span>PROSES · tindakan pengguna</span><span>OUTPUT · hasil</span></div>'+blocks+'</div>'+
    '<div class="ps27-sheet-subhead"><h4>Titik keputusan dan serah terima</h4></div><div class="ps27-sheet-grid ps27-sheet-grid3">'+
    ps27SheetCard('GATE','Non-ISTK belum memenuhi gate','Lengkapi jawaban atau tinjau ulang usulan. Pada pengaturan bawaan hanya usulan Lolos dengan tujuh skor lengkap yang diranking.',ps27SheetJump('Penilaian & Peringkat','prioritasi:mcda-rank'))+
