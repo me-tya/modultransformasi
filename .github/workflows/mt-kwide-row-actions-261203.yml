@@ -1,0 +1,40 @@
+name: K-Wide row action regression
+on:
+  push:
+    branches: [fix/kwide-row-actions-261203]
+  pull_request:
+    paths:
+      - 'project-selection-workflow-2027.js'
+      - 'project-selection-workflow-2027.css'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check project-selection-workflow-2027.js
+      - run: |
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const js = fs.readFileSync('project-selection-workflow-2027.js', 'utf8');
+          const css = fs.readFileSync('project-selection-workflow-2027.css', 'utf8');
+          const row = js.split('\n').find(l => l.includes('class="ps27-wide-actions"'));
+          assert.ok(row.includes('data-ps27="wide-save-row" title="Simpan program" aria-label="Simpan program"'));
+          assert.ok(row.includes('<svg width="16" height="16"'));
+          assert.ok(!row.includes('>Simpan</button>'));
+          assert.ok(row.includes('wideStatus(key,has)'));
+          assert.ok(row.includes('wide-review-row'));
+          assert.ok(row.includes('wide-discard-row'));
+          assert.ok(css.includes('.ps27-wide-actions .ps27-wide-state[data-state=empty]{display:none}'));
+          assert.ok(css.includes('width:32px;height:32px;min-width:32px;min-height:32px'));
+          assert.ok(css.includes('svg{flex:none;pointer-events:none}'));
+          assert.ok(js.includes("status.dataset.state='dirty'"));
+          assert.ok(js.includes("a==='wide-save-row'?[wideKey(yr(),id,q)]"));
+          assert.ok(js.includes('data-ps27="wide-save"'));
+          console.log('K-Wide row action assertions passed');
+          NODE
