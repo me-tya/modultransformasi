@@ -8,8 +8,8 @@
    Fungsi murni diekspor di window.MTDCM untuk pengujian. */
 (function(){
 'use strict';
-const DCM_CFG={apiKey:"AIzaSyDG0oZs4P17Roubm135icbP4hZrWGxESbY",authDomain:"dashboard-cm-bb716.firebaseapp.com",projectId:"dashboard-cm-bb716",storageBucket:"dashboard-cm-bb716.firebasestorage.app",messagingSenderId:"676995574090",appId:"1:676995574090:web:9b3b0ac7f2631610d879b3"};
-const COLL='cmActivities',MIG_DOC='cm_activities_migration_v1',LS_ON='mt_dcm_sync_on',PUSH_MAX=600000,DEL_GUARD=5,NEW_GUARD=20;
+function dcmV2Cfg(){try{const c=JSON.parse(localStorage.getItem('mtv2_dcm_cfg')||'null');return c?.projectId&&!['dashboard-cm-bb716','modul-transformasi'].includes(c.projectId)?c:null}catch(e){return null}}
+const COLL='cmActivities',MIG_DOC='cm_activities_migration_v1',LS_ON='mtv2_dcm_sync_on',PUSH_MAX=600000,DEL_GUARD=5,NEW_GUARD=20;
 const FIELDS=[['und','undanganFiles'],['st','suratTugasFiles'],['materi','materiFiles'],['dok','dokumentasi'],['notula','notula']];
 
 /* ---------- utilitas murni ---------- */
@@ -108,7 +108,7 @@ const isOn=()=>{try{return localStorage.getItem(LS_ON)==='1'}catch(e){return fal
 function setOn(v){try{v?localStorage.setItem(LS_ON,'1'):localStorage.removeItem(LS_ON)}catch(e){}}
 function status(){if(!isOn())return {k:'off',t:'Belum terhubung'};if(st.err)return {k:'err',t:st.err};if(!st.user)return {k:'wait',t:'Menunggu login akun Dashboard CM'};if(!st.loaded)return {k:'wait',t:'Memuat data Dashboard CM…'};return {k:'ok',t:'Aktif'+(st.last?' · sinkron terakhir '+st.last:'')}}
 function badge(){const b=document.querySelector('.act-dbk');if(b){const s=status();b.dataset.sync=s.k;b.title='Sinkron Dashboard CM: '+s.t}}
-function ensureApp(){if(st.app)return;st.app=firebase.apps.find(a=>a.name==='dcm')||firebase.initializeApp(DCM_CFG,'dcm');st.auth=st.app.auth();st.db=st.app.firestore();
+function ensureApp(){if(st.app)return;const cfg=dcmV2Cfg();if(!cfg)throw Error('Konfigurasi Firebase Dashboard CM V2 terpisah belum tersedia.');st.app=firebase.apps.find(a=>a.name==='dcm-v2')||firebase.initializeApp(cfg,'dcm-v2');st.auth=st.app.auth();st.db=st.app.firestore();
  st.auth.onAuthStateChanged(u=>{const next=u&&!u.isAnonymous?u:null;if(st.user?.uid!==next?.uid)detach();st.user=next;if(st.user&&isOn()&&canRun())listen();else detach();badge()})}
 async function connect(){if(!canRun())throw new Error('Sinkron hanya dapat dijalankan Superadmin/PMO/CMO Kemenkeu yang terhubung ke Firestore Modul Transformasi.');
  ensureApp();setOn(true);st.err='';if(!st.user){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await st.auth.signInWithPopup(p)}else listen();badge()}
@@ -201,7 +201,7 @@ function panel(){const s=status(),on=isOn();const t=st.stats;
   try{if(k==='on'){b.disabled=true;await connect();toast('Terhubung ke Dashboard CM. Sinkron berjalan.')}else if(k==='off'){disconnect();toast('Sinkron Dashboard CM diputus.')}else if(k==='now'){if(!st.unsub)await listen();else kick()}else if(k==='okdel'){st.okDel=true;kick()}}
   catch(err){toast('Gagal menghubungkan: '+(err&&err.message||err));b.disabled=false}
   document.querySelectorAll('.ov').forEach(o=>{if(o.querySelector('.dcs'))o.remove()});setTimeout(panel,k==='now'||k==='okdel'?1800:300)})}
-function boot(){hook();if(!isOn())return;const go=()=>{if(canRun()){ensureApp();if(st.user)listen()}else setTimeout(go,3000)};go()}
+function boot(){hook();if(!isOn()||!dcmV2Cfg())return;const go=()=>{if(canRun()){ensureApp();if(st.user)listen()}else setTimeout(go,3000)};go()}
 if(typeof window!=='undefined'){window.MTDCM={canonD,canonM,applyToMt,applyToDcm,decide,hash,dcmStatus,pushable,panel,status,run,st};
  if(typeof ACT!=='undefined')ACT.actDcmSync=()=>panel();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,1500));else setTimeout(boot,1500)}
