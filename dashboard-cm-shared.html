@@ -52,15 +52,8 @@ html.mt-embedded #appHeader,html.mt-embedded .tabs-row,html.mt-embedded .app-foo
     collection, addDoc, getDocs, updateDoc, query, where, orderBy, serverTimestamp, writeBatch
   } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyDG0oZs4P17Roubm135icbP4hZrWGxESbY",
-    authDomain: "dashboard-cm-bb716.firebaseapp.com",
-    projectId: "dashboard-cm-bb716",
-    storageBucket: "dashboard-cm-bb716.firebasestorage.app",
-    messagingSenderId: "676995574090",
-    appId: "1:676995574090:web:9b3b0ac7f2631610d879b3"
-  };
-
+  let firebaseConfig=null;try{firebaseConfig=JSON.parse(localStorage.getItem('mtv2_dcm_cfg')||'null')}catch(_){}
+  if(!firebaseConfig?.projectId||['dashboard-cm-bb716','modul-transformasi'].includes(firebaseConfig.projectId))throw Error('Dashboard CM V2 belum dikonfigurasi dengan database terpisah.');
   window.CM_TEST_MODE = false;
 
   const app = initializeApp(firebaseConfig);
@@ -20581,5 +20574,7 @@ html.mt-embedded body {padding-bottom:30px!important}
  document.addEventListener('click',e=>{const a=e.target.closest?.('[data-cm-letter-preview]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();try{window.cmLetterPreview(JSON.parse(a.dataset.cmLetterPreview),a);}catch(err){console.error('Letter preview',err);}},true);
 })();
 </script>
+<link rel="stylesheet" href="danarakca-v2.css?v=20261203-1">
+<style>html.mt-embedded body,html.mt-embedded button,html.mt-embedded input,html.mt-embedded select,html.mt-embedded textarea{font-family:Inter,'Segoe UI',system-ui,sans-serif!important}html.mt-embedded body{background:#F5F8FA!important}html.mt-embedded .btn.pri,html.mt-embedded .btn-primary{background:#005FAC!important;color:white!important;border-color:#005FAC!important}html.mt-embedded .card,html.mt-embedded .modal-content{border-radius:8px!important}html.mt-embedded th{background:#F3F4F6!important;color:#374151!important}</style>
 </body>
 </html>
