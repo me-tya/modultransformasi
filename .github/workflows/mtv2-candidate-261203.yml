@@ -1,0 +1,60 @@
+name: V2 candidate validation and archive
+on:
+  push:
+    branches: [modultransformasiv2]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check project-selection-workflow-2027.js
+          node --check project-selection-kka.js
+          node --check mt-dcm-activity-sync.js
+      - name: V2 functionality and isolation
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const w=fs.readFileSync('project-selection-workflow-2027.js','utf8'),k=fs.readFileSync('project-selection-kka.js','utf8'),h=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('danarakca-v2.css','utf8'),d=fs.readFileSync('dashboard-cm-shared.html','utf8');
+          const isolate=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)+a.length));
+          const panel=isolate(w,'function nonIstkPrio(','function prioritasi(p)');
+          const fake={MT_PS_KKA:{usulanHtml:(pending,search)=>{assert.equal(pending,true);assert.equal(search,true);return '<button>Tambah Usulan</button>'}}};
+          const render=new Function('window',panel+';return nonIstkPrio()')(fake);
+          assert.ok(render.includes('Tambah Usulan'));assert.ok(!render.includes('MCDA'));assert.ok(!render.includes('SMART'));
+          const compute=isolate(k,'function compute(y)','/* ---------- tampilan ---------- */');
+          const cfg=()=>({profile:'A',pagu:100,sdm:100,tol:2});
+          const run=new Function('cfg','wFrac','I','nonP','year','istkList','T','costM','num','rankBy','PROFILES',compute+';return compute(2027)')(cfg,()=>[],{programs:()=>[]},()=>({psProjects:[{name:'Usulan lama',kka:{K1:5}}]}),()=>2027,()=>[],String,()=>0,()=>0,()=>{},['A']);
+          assert.equal(run.R.length,0);assert.equal(run.funded.length,0);
+          const editor=isolate(k,'function nonEdit(','const CTX=');
+          const detail=isolate(k,'function nonDetail(','function usulanView(');
+          assert.ok(editor.includes("['gate','Estimasi Biaya & SDM']"));
+          assert.ok(!editor.includes("['skor','Penilaian K1–K7']"));
+          assert.ok(detail.includes('pRing+pCtx+pEa+pGate'));
+          assert.ok(!detail.includes('pRing+pCtx+pEa+pGate+pSkor'));
+          assert.ok(h.includes('const FIREBASE_CONFIG=null'));
+          assert.ok(h.includes('modul-transformasi-v2-isolated'));
+          assert.ok(h.includes('mtv2_dcm_cfg'));
+          assert.ok(d.includes('mtv2_dcm_cfg'));
+          assert.ok(h.includes('danarakca-v2.css'));
+          assert.ok(css.includes('#005FAC'));assert.ok(css.includes('#FCB813'));
+          console.log('V2 lane, historical score isolation, theme and configuration assertions passed');
+          NODE
+      - name: Regression tests for retained functions
+        run: |
+          node --test tests/project-selection-kwide-lifecycle.test.cjs tests/project-selection-project-codes.test.cjs tests/mt-ea-flexible.test.cjs tests/wbs-capaian-formula.test.cjs
+      - name: Create source archive
+        run: |
+          git archive --format=zip --output=modultransformasiv2.zip HEAD
+          unzip -t modultransformasiv2.zip | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modultransformasiv2
+          path: modultransformasiv2.zip
+          retention-days: 90
