@@ -1,5 +1,7 @@
 <!-- PMO / CMO · RKMK (6) · Bantuan & Cheatsheet Visual · 2026-11-06 -->
 <title>Modul Transformasi Kemenkeu</title>
+<script src="mt-theme-satu.js?v=20261203-mt24"></script>
+<link rel="stylesheet" href="mt-danarakca.css?v=20261203-mt24">
 <link rel="stylesheet" href="activity-wbs.css?v=261124"><link rel="stylesheet" href="mt-filter-consolidated-261119.css?v=261124-MT-06"><script src="activity-wbs.js?v=261124b"></script>
 <link rel="stylesheet" href="charter-planning-report.css?v=20261126-dl1">
 <link rel="stylesheet" href="mt-header-ghost.css?v=20261113-mt18-hover">
@@ -3661,8 +3663,8 @@ function accForgot(pre){const ov=modal('Lupa kata sandi',`<div class="fgrid"><di
 /* Pilihan tema tampilan (per peramban): Klasik (navy & emas) atau Satu Kemenkeu (biru, header bermotif batik). */
 function themePick(){const cur=window.MT_THEME==='satu'?'satu':'klasik',forced=/[?&]tema=(satu|klasik)\b/.test(location.search);
  const opt=(v,t,d,sw)=>`<label class="th-opt${cur===v?' on':''}"><input type="radio" name="th" value="${v}"${cur===v?' checked':''}><span class="th-sw" data-theme-keep>${sw.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span><b>${t}</b><small>${d}</small></span></label>`;
- modal('Tema tampilan',`<div class="th-grid">${opt('klasik','Klasik','Navy dan emas, tampilan saat ini.',['#0D2847','#12275A','#FDB913'])}${opt('satu','Satu Kemenkeu','Biru seperti Satu Kemenkeu, header bermotif batik.',['#1D4A8C','#1F5FB8','#FDB913'])}</div>
- <p class="s" style="margin:10px 0 0">Hanya warna yang berubah; ukuran, tata letak, dan data tetap. Pilihan tersimpan di peramban ini.${forced?' <b>Alamat saat ini memaksa tema lewat ?tema=…; pilihan berlaku saat dibuka tanpa parameter itu.</b>':''}</p>`,'Terapkan',o=>{
+ modal('Tema tampilan',`<div class="th-grid">${opt('klasik','Klasik','Navy dan emas, tampilan saat ini.',['#0D2847','#12275A','#FDB913'])}${opt('satu','Satu Kemenkeu','Danarakca: desain, warna, tipografi, ikon, dan komponen.',['#002847','#005FAC','#FCB813'])}</div>
+ <p class="s" style="margin:10px 0 0">Setiap tema memiliki desain tersendiri. Data, fungsi dan hak akses tetap sama. Pilihan tersimpan di peramban ini.${forced?' <b>Alamat saat ini memaksa tema lewat ?tema=…; pilihan berlaku saat dibuka tanpa parameter itu.</b>':''}</p>`,'Terapkan',o=>{
   const v=(o.querySelector('input[name=th]:checked')||{}).value||'klasik';try{localStorage.setItem('mt_theme',v)}catch(e){}
   if(v===cur&&!forced)return;const u=new URL(location.href);u.searchParams.delete('tema');location.href=u.toString()},{size:'sm'});
  document.querySelectorAll('.th-opt input').forEach(i=>i.addEventListener('change',()=>document.querySelectorAll('.th-opt').forEach(l=>l.classList.toggle('on',l.querySelector('input').checked))))}
@@ -3840,7 +3842,7 @@ function resetFiltersOnLogin(){
 function renderLogin(err,previousEmail=''){if(!err&&FB.loginErr){err=FB.loginErr;FB.loginErr=''}
  const DU=FB.on?demoUsers():S.users;const demo=ROLES.map(r=>{const us=DU.filter(x=>x.role===r.id&&x.aktif);if(!us.length)return '';return `<details class="dg"><summary><b>${r.nama}</b><span>${us.length} akun ▾</span></summary>${us.map(u=>`<button type="button" data-fill="${esc(u.email)}"><span><b>${esc(u.nama)}</b><br><span style="color:var(--ink-3)">${esc(u.email)}</span></span><em>${esc(u.unit)}${u.sub&&u.sub!==u.nama?' · '+esc(u.sub):''}</em></button>`).join('')}</details>`}).join('');
  $('#root').innerHTML=`<div class="login"><div class="lg-art"><div class="arcs"></div><div class="sun"></div><div class="brand"><span class="glyph"></span><b>satu</b><span>kemenkeu</span></div>
- <h1>Modul Transformasi PMO &amp; CMO</h1><p>Menu Lainnya › Transformasi: portofolio program, WBS, milestone, dan siklus manajemen perubahan dari ADP sampai closing CM.</p>
+ <h1>Modul Transformasi PMO &amp; CMO</h1><p>Modul Transformasi: portofolio program, WBS, milestone, dan siklus manajemen perubahan dari ADP sampai closing CM.</p>
  <div class="lg-flow"><span>WBS PMO</span><span class="y">Item ADP = modul CMO</span><span>ADP</span><span>Perencanaan</span><span>Implementasi</span><span>Monev</span><span>Closing CM</span></div></div>
  <div class="lg-side"><form class="lg-card" id="lf" novalidate><h2><span class="glyph" style="border-color:var(--navy)"></span>Masuk Modul Transformasi</h2>
  ${FB.on?`<div class="proto" style="background:var(--info-bg);color:#1B4C93"><b>Terhubung ke Firestore</b> (project ${esc(FB.cfg.projectId)}). Masuk dengan akun yang dibuat Superadmin di Firebase Authentication.</div>`:'<div class="proto"><b>Mode prototipe.</b> Gunakan akun uji di bawah. Jangan memasukkan kata sandi KemenkeuID Anda; pada aplikasi produksi login melalui SSO.</div>'}
@@ -3873,15 +3875,13 @@ function splash(cb){const d=document.createElement('div');d.className='splash';d
 function pmoTabsVis(){return PMT.filter(t=>t[0]==='perencanaan'?(lv('porto')!=='-'||lv('charter')!=='-'):t[2]==='cr'?(lv('cr')!=='-'||lv('crok')!=='-'):t[2]==='bukti'?(lv('bukti')!=='-'||lv('valid')!=='-'):lv(t[2])!=='-')}
 function cmoTabsVis(){return ME&&ME.role==='KETUA'?[]:CMT.slice()}
 function navTree(){
- const ext=(id,l,ic,kids)=>({id,l,ic,kids:kids.map(k=>({l:k,ext:1}))});
- const trans={id:'trans',l:'Transformasi',badge:'BARU',ic:'◎',kids:[]};
+ const trans={id:'trans',l:'Transformasi',ic:'◎',kids:[]};
  if(lv('dash')!=='-')trans.kids.push({l:'Executive Dashboard',h:'dashboard'});
  trans.kids.push({l:'Project Selection',h:'project-selection'});
  const pt=pmoTabsVis();if(pt.length)trans.kids.push({l:'Project Management',h:'pmo-'+pt[0][0],pre:'pmo-'});
  trans.kids.push({l:'Change Management',h:'cmo-adp',pre:'cmo-'});
  if(aktOk()){trans.kids.push({l:'Aktivitas',h:'aktivitas'});trans.kids.push({l:timLabel(),h:'tim'})}
- return [{l:'Beranda',h:'beranda',ic:'⌂'},ext('kolab','Kolaborasi','⚇',['Nadine','My Task','Tim','Rapat','Inovasi','Kemenkeu Drive','Email','Perjalanan Dinas 2']),ext('fas','Fasilitas','▣',['Ruang Rapat','Kendaraan Dinas','Klinik']),ext('pd','Pengembangan Diri','✎',['Learning Center','Pustaka']),ext('perf','Performa','↗',['Kinerja','Presensi']),
- {id:'lainnya',l:'Lainnya',ic:'⋯',kids:[trans].concat(['Digitalisasi Hukum','EKSIS','Digitalisasi Aset','Shortlink','Kemenkeu Hub','Saluran Aspirasi'].map(k=>({l:k,ext:1})))},ext('peg','Kepegawaian','☰',['Profil Pegawai','Cuti'])]}
+ return [{l:'Beranda',h:'beranda',ic:'⌂'},...trans.kids.map(n=>({...n,ic:({'dashboard':'▥','project-selection':'▤','pmo-':'▣','cmo-':'◎','aktivitas':'☷','tim':'♙'})[n.pre||n.h]||'•'}))].map(n=>({...n,ic:window.MT_THEME==='satu'&&window.MT_NAV_ICON?window.MT_NAV_ICON(n.pre||n.h):n.ic}))}
 
 function curKey(){const m=VIEW.match(/^modul-(.+)-t-(\w+)$/);return m?'cmo-'+m[2]:VIEW}
 const isOn=(n,cur)=>n.h===cur||(n.pre&&cur.startsWith(n.pre));
@@ -3890,7 +3890,7 @@ function navHTML(nodes,d,cur){return nodes.map(n=>{const cls=`nv d${d}`;
  if(n.kids){const open=S.ui.nav[n.id]!=null?!!S.ui.nav[n.id]:hasActive(n,cur);return `<button class="${cls} ${open&&d===0?'open':''}" data-nav="${n.id}" aria-expanded="${open}">${d===0?`<span class="ic">${n.ic||''}</span>`:''}${n.l}${n.badge?`<span class="new">${n.badge}</span>`:''}<span class="ch">›</span></button><div class="grp"${open?'':' hidden'}>${navHTML(n.kids,d+1,cur)}</div>`}
  if(n.ext)return `<button class="${cls}" data-ext="${esc(n.l)}">${n.l}</button>`;
  return `<a class="${cls} ${isOn(n,cur)?'on':''}" href="#${n.h}">${d===0?`<span class="ic">${n.ic||''}</span>`:''}${n.l}</a>`}).join('')}
-function crumbOf(){const m=VIEW.match(/^modul-(.+)-t-(\w+)$/);const base='<a href="#pmo-siklus" class="crumb-link">Lainnya</a> › <a href="#pmo-siklus" class="crumb-link">Transformasi</a> › ';if(m)return base+`CMO › <b>${esc(modLabel(m[1]))}</b>`;
+function crumbOf(){const m=VIEW.match(/^modul-(.+)-t-(\w+)$/);const base='<a href="#beranda" class="crumb-link">Transformasi</a> › ';if(m)return base+`CMO › <b>${esc(modLabel(m[1]))}</b>`;
  if(VIEW==='project-selection')return base+'<b>Project Selection</b>';if(VIEW==='cra')return base+'<b>Change Management › CRA</b>';if(VIEW==='pengelola'||VIEW==='tim-cm'||VIEW==='squad-team')return base+'<b>Pengelola</b>';
  if(VIEW==='beranda')return '<b>Beranda</b>';if(VIEW==='dashboard')return base+'<b>Executive Dashboard</b>';if(VIEW==='aktivitas')return base+'<b>Aktivitas</b>';if(VIEW==='tim')return base+'<b>'+esc(timLabel())+'</b>';
  if(VIEW==='pmo-charter')return base+'<a href="#pmo-siklus" class="crumb-link">PMO</a> › <a href="#pmo-perencanaan" class="crumb-link">Perencanaan</a> › <b>Dokumen Proyek</b>';const p=PMT.find(t=>'pmo-'+t[0]===VIEW);if(p){const g=PMG.find(x=>x[3].includes(p[0]));return base+'<a href="#pmo-program" class="crumb-link">PMO</a> › '+(g&&g[3].length>1?'<a href="#pmo-'+g[3][0]+'" class="crumb-link">'+g[1]+'</a> › ':'')+'<b>'+p[1]+'</b>'}const c=CMT.find(t=>'cmo-'+t[0]===VIEW);if(c)return base+'<a href="#cmo-siklus" class="crumb-link">CMO</a> › <b>'+c[1]+'</b>';const s=STN.find(t=>t[0]===VIEW);if(s)return base+'<a href="#set-pengguna" class="crumb-link">Pengaturan</a> › <b>'+s[1]+'</b>';return base}
@@ -12981,4 +12981,4 @@ if(typeof MT_DEMO!=='undefined'&&MT_DEMO)(function(){function go(){try{if(typeof
   .forEach((k,i)=>S.oneonone.push({id:'demo'+i,demo:1,kat:k[1],nama:k[0],tgl:'2026-11-'+String(18+i).padStart(2,'0'),jam:'09:00 - 12:00',tahun:2026,layanan:k[3],unitP:k[2],program:'Program Transformasi',pic:['Atitya Pritasari','Sarah Khairina'],stat:'Selesai',lokasi:'Ruang Ka. Pusmantap'}));try{save()}catch(e){}}
  if(!location.hash)location.hash='beranda';render()}catch(e){console.warn('demo',e)}}
  addEventListener('load',()=>setTimeout(go,200))})();</script>
-<script src="mt-theme-satu.js?v=20261126-t6"></script>
+

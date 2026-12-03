@@ -1,0 +1,6 @@
+'use strict';
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');
+const h=fs.readFileSync('index.html','utf8'),j=fs.readFileSync('mt-theme-satu.js','utf8'),c=fs.readFileSync('mt-danarakca.css','utf8');
+test('theme bootstrap valid and isolated',()=>{new vm.Script(j);assert.match(j,/if\(window\.MT_THEME!=='satu'\)return/);assert.match(c,/html\[data-mt-theme=satu\]/);assert.match(h,/mt-theme-satu\.js\?v=20261203-mt24/);assert.equal((h.match(/src="mt-theme-satu\.js/g)||[]).length,1)});
+test('navigation lists only actual MT routes and retains permission checks',()=>{const n=h.slice(h.indexOf('function navTree(){'),h.indexOf('function curKey()'));const run=new vm.Script(n+';navTree()');for(const dash of [true,false])for(const akt of [true,false]){const v=run.runInNewContext({lv:()=>dash?'R':'-',pmoTabsVis:()=>[['program']],aktOk:()=>akt,timLabel:()=>'Tim',window:{MT_THEME:'klasik'}});assert.deepEqual(Array.from(v,x=>x.h),['beranda',...(dash?['dashboard']:[]),'project-selection','pmo-program','cmo-adp',...(akt?['aktivitas','tim']:[])]);assert.ok(v.every(x=>!x.ext&&!x.kids))}});
+test('all inline JS parses',()=>{for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)){const s=m[1];if(s.trim()&&!s.includes('"S":[],"W":[],"K":[]'))new vm.Script(s)}});

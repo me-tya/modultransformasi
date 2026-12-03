@@ -1,50 +1,35 @@
-/* Tema warna Satu Kemenkeu. Dipilih di menu profil › Tema, atau lewat alamat ?tema=satu.
-   Mengganti keluarga navy menjadi biru Satu Kemenkeu pada latar, garis tepi, bayangan dan fill;
-   warna teks, kuning Kemenkeu, warna status, ukuran dan tata letak tidak diubah. */
+/* Tema independen. Klasik tidak menerima aturan Danarakca. */
 (function(){
 'use strict';
-/* Pilihan tema: ?tema=satu / ?tema=klasik di alamat menang; selain itu pilihan pengguna di menu profil (localStorage mt_theme). */
-var q=(location.search.match(/[?&]tema=(satu|klasik)\b/)||[])[1],pref='';try{pref=localStorage.getItem('mt_theme')||''}catch(e){}
+var q=(location.search.match(/[?&]tema=(satu|klasik)\b/)||[])[1],pref='';
+try{pref=localStorage.getItem('mt_theme')||''}catch(e){}
 window.MT_THEME=q||(pref==='satu'?'satu':'klasik');
+document.documentElement.dataset.mtTheme=window.MT_THEME;
 if(window.MT_THEME!=='satu')return;
-function hls(r,g,b){r/=255;g/=255;b/=255;var mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,h=0,s=0,d=mx-mn;
- if(d){s=l>0.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?((g-b)/d+(g<b?6:0)):mx===g?((b-r)/d+2):((r-g)/d+4);h*=60}return [h,l,s]}
-function rgbOf(h,l,s){function f(n){var k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))}return [f(0),f(8),f(4)]}
-/* Navy (hue 195–235, saturasi ≥ 0,30, gelap) → biru Satu Kemenkeu dengan terang sebanding. */
-function navy2blue(r,g,b){var x=hls(r,g,b);if(!(x[0]>=195&&x[0]<=235&&x[2]>=0.30&&x[1]<=0.42))return null;return rgbOf(214,Math.min(0.55,0.30+x[1]*0.55),0.68)}
-function hex2(n){return ('0'+n.toString(16)).slice(-2).toUpperCase()}
-function recolor(v){
- v=v.replace(/#([0-9a-fA-F]{6})\b|#([0-9a-fA-F]{3})\b/g,function(m,a,b){var h=a||b.replace(/./g,'$&$&'),n=navy2blue(parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16));return n?'#'+hex2(n[0])+hex2(n[1])+hex2(n[2]):m});
- return v.replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*([,)\/])/g,function(m,r,g,b,t){var n=navy2blue(+r,+g,+b);return n?m.slice(0,m.indexOf('(')+1)+n.join(', ')+t:m});
-}
-var SKIPV={'--side':1,'--side-2':1,'--side-ink':1,'--side-mute':1},VMAP={},vSeen=new WeakSet(),ROOTCS=null;
-/* Kumpulkan variabel warna dari SEMUA aturan (mis. --navy-900 didefinisikan di .cmx, bukan :root). */
-function collectVars(rules){for(var i=0;i<rules.length;i++){var r=rules[i];if(r.cssRules&&!r.style){collectVars(r.cssRules);continue}
- if(!r.style||vSeen.has(r))continue;vSeen.add(r);for(var j=0;j<r.style.length;j++){var k=r.style[j];if(k.indexOf('--')===0&&!(k in VMAP)){var v=r.style.getPropertyValue(k).trim();if(/^#|^rgb/.test(v))VMAP[k]=v}}}}
-function varVal(k){if(k in VMAP)return VMAP[k];if(!ROOTCS)ROOTCS=getComputedStyle(document.documentElement);return ROOTCS.getPropertyValue(k).trim()}
-function subvars(v){return v.replace(/var\((--[\w-]+)\)/g,function(m,k){if(SKIPV[k])return m;var x=varVal(k);if(!x)return m;var n=recolor(x);return n!==x?n:m})}
-var PROP=/((?:^|;|\s)(?:background(?:-color|-image)?|border(?:-[a-z]+)*(?:-color)?|outline(?:-color)?|box-shadow|fill)\s*:\s*)([^;]*)/gi;
-function fixText(t){return t.replace(PROP,function(m,p,v){return p+recolor(subvars(v))})}
-var doneR=new WeakSet();
-function fixRules(rules){for(var i=0;i<rules.length;i++){var r=rules[i];
- if(r.cssRules&&!r.style)fixRules(r.cssRules);
- else if(r.style){if(doneR.has(r))continue;doneR.add(r);var t=r.style.cssText;if(t&&/background|border|outline|shadow|fill/i.test(t)){var n=fixText(t);if(n!==t)r.style.cssText=n}if(r.cssRules&&r.cssRules.length)fixRules(r.cssRules)}}}
-function fixSheets(){var L=document.styleSheets,i,s;for(i=0;i<L.length;i++){s=L[i];if(s.ownerNode&&s.ownerNode.id==='mt-theme-satu')continue;try{collectVars(s.cssRules)}catch(e){}}
- for(i=0;i<L.length;i++){s=L[i];if(s.ownerNode&&s.ownerNode.id==='mt-theme-satu')continue;try{fixRules(s.cssRules)}catch(e){}}}
-var seen=new WeakMap();
-function fixEl(el){if(el.closest&&el.closest('[data-theme-keep]'))return;var t=el.getAttribute&&el.getAttribute('style');if(!t||seen.get(el)===t)return;var n=fixText(t);if(n!==t)el.setAttribute('style',n);seen.set(el,n)}
-function fixTree(root){if(root.nodeType!==1)return;fixEl(root);var l=root.querySelectorAll('[style]');for(var i=0;i<l.length;i++)fixEl(l[i])}
-/* Kerangka: header bergradasi biru, sidebar tetap gelap. */
-var st=document.createElement('style');st.id='mt-theme-satu';
-/* Motif batik parang biru (gambar orisinal, file batik-parang-header.svg) menempel di kanan header, di atas gradasi biru. */
-var BATIK="url('batik-parang-header.svg?v=1')";
-st.textContent='html:root body #app header.top.top{background:'+BATIK+' right center/auto 100% no-repeat,linear-gradient(90deg,#1D4A8C 0%,#2A5DA8 100%)!important}html:root body #app aside.side.side{background:#132A4D!important;background-image:none!important}';
-function run(){fixSheets();fixTree(document.body);document.head.appendChild(st)}
-var mo=new MutationObserver(function(ms){var sheets=false;ms.forEach(function(m){
- if(m.type==='attributes')fixEl(m.target);
- else m.addedNodes.forEach(function(n){if(n.id==='mt-theme-satu')return;if(n.nodeName==='STYLE'||n.nodeName==='LINK'){sheets=true;if(n.nodeName==='LINK')n.addEventListener('load',fixSheets)}else fixTree(n)})});
- if(sheets)setTimeout(fixSheets,0)});
-function start(){run();Array.prototype.forEach.call(document.querySelectorAll('link[rel=stylesheet]'),function(l){l.addEventListener('load',fixSheets)});mo.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['style']});addEventListener('load',fixSheets)}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 window.MT_THEME_SATU=true;
+var paths={
+beranda:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/>',
+dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+'project-selection':'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m7 9 2 2 4-4m-6 9h10"/>',
+'pmo-':'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M8 6V3h8v3M3 12h18m-11 0v2h4v-2"/>',
+'cmo-':'<path d="M20 7h-5V2M4 17h5v5M4 9a8 8 0 0 1 13-4l3 2M20 15a8 8 0 0 1-13 4l-3-2"/>',
+aktivitas:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h2"/>',
+tim:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',
+save:'<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2zM7 3v6h10V3M7 21v-8h10v8"/>',
+edit:'<path d="m14 5 5 5M4 20l4-1 13-13-4-4L4 15z"/>',
+delete:'<path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>',
+plus:'<path d="M12 5v14M5 12h14"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',
+download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>',
+close:'<path d="m6 6 12 12M18 6 6 18"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'
+};
+window.MT_NAV_ICON=function(k){return '<svg class="dr-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[k]||paths.dashboard)+'</svg>'};
+var font=document.createElement('link');font.rel='stylesheet';font.href='https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap';document.head.appendChild(font);
+/* Replace only unambiguous icon-only glyphs; retain controls, listeners and labels. */
+var glyphs={'💾':'save','✎':'edit','✏':'edit','✏️':'edit','🗑':'delete','🗑️':'delete','＋':'plus','+':'plus','🔍':'search','⇩':'download','⬇':'download','⇪':'upload','⬆':'upload','×':'close','✕':'close','☰':'menu','⋯':'more','…':'more'};
+var labels={save:'Simpan',edit:'Ubah',delete:'Hapus',plus:'Tambah',search:'Cari',download:'Unduh',upload:'Unggah',close:'Tutup',menu:'Menu',more:'Aksi lainnya'};
+function icons(root){if(root.nodeType!==1)return;var nodes=root.matches('button,a[role=button]')?[root]:root.querySelectorAll('button,a[role=button]');for(var i=0;i<nodes.length;i++){var b=nodes[i];if(b.childElementCount||b.closest('[data-theme-keep],.nslide,.lap,.doc-preview,[contenteditable]'))continue;var k=glyphs[b.textContent.trim()];if(!k)continue;var text=b.getAttribute('aria-label')||b.title||labels[k];b.setAttribute('aria-label',text);if(!b.title)b.title=text;b.innerHTML=window.MT_NAV_ICON(k)}}
+function start(){icons(document.body);var mo=new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(icons)})});mo.observe(document.body,{childList:true,subtree:true})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
