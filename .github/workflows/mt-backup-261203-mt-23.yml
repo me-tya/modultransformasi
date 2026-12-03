@@ -1,0 +1,25 @@
+name: Full prechange backup 261203-MT-23
+on:
+  push:
+    branches: [fix/kwide-row-actions-261203]
+    paths: ['.github/workflows/mt-backup-261203-mt-23.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 566f0bc8e1eda43a9b77c4fe2c70b5ac6c6866d8
+          fetch-depth: 0
+      - run: |
+          test "$(git rev-parse HEAD)" = "566f0bc8e1eda43a9b77c4fe2c70b5ac6c6866d8"
+          git archive --format=zip --output=261203-MT-23.zip HEAD
+          unzip -t 261203-MT-23.zip | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 261203-MT-23
+          path: 261203-MT-23.zip
+          retention-days: 90
