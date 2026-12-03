@@ -1,0 +1,24 @@
+name: V2 baseline backup 261203-MT-24
+on:
+  push:
+    branches: [modultransformasiv2]
+    paths: ['.github/workflows/mt-backup-261203-mt-24.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 956b5a5ef8de35a470d2cffe90db53d7de3beb4c
+      - run: |
+          test "$(git rev-parse HEAD)" = "956b5a5ef8de35a470d2cffe90db53d7de3beb4c"
+          git archive --format=zip --output=261203-MT-24.zip HEAD
+          unzip -t 261203-MT-24.zip | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 261203-MT-24
+          path: 261203-MT-24.zip
+          retention-days: 90
