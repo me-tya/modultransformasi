@@ -788,7 +788,7 @@ async function word(p,blank){
  if(!blank&&!p){toast('Pilih program terlebih dahulu untuk menyusun draft RKMK.');return}
  try{
   if(!window.JSZip){
-   if(typeof chLib==='function')await chLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+   if(typeof chLib==='function')await chLib('vendor/jszip.min.js',()=>!!window.JSZip);
    else throw new Error('Pustaka Word belum tersedia.');
   }
   const z=new JSZip();

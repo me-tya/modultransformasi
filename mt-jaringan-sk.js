@@ -472,7 +472,7 @@ function renderPreviewPage(u,B){const SK=ensureSK(u);if(!SK.draft.cek){SK.draft.
    (huruf, ukuran, margin, penomoran, tabel lampiran, pemisah halaman).
    Bila pustaka gagal dimuat, kembali ke pratinjau HTML lama. */
 const SKDOCX_HOST=`<div class="sk-docx-host" data-skdocx><div class="sk-docx-load">Menyusun pratinjau sesuai dokumen Word…</div></div>`;
-const DOCXPV_URL="https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js";
+const DOCXPV_URL="vendor/docx-preview-0.4.1.min.js";
 function loadDocxPreview(){if(window.docx&&window.docx.renderAsync)return Promise.resolve();
  return new Promise((res,rej)=>{const s=document.createElement("script");s.src=DOCXPV_URL;s.onload=()=>window.docx&&window.docx.renderAsync?res():rej(new Error("docx-preview tidak tersedia"));s.onerror=()=>rej(new Error("docx-preview gagal dimuat"));document.head.appendChild(s)})}
 /* Dirender di dalam Shadow DOM agar gaya aplikasi (garis tabel, font Inter, dsb.) tidak ikut memengaruhi tampilan dokumen. */

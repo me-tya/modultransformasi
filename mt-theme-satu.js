@@ -37,7 +37,7 @@ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5
 link:'<path d="m10 14 4-4M8 16l-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 12a4 4 0 0 0 6 0l5-5a4 4 0 0 0-6-6l-1 1"/>'
 });
 window.MT_NAV_ICON=function(k){return '<svg class="dr-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[k]||paths.dashboard)+'</svg>'};
-var font=document.createElement('link');font.rel='stylesheet';font.href='https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap';document.head.appendChild(font);
+var font=document.createElement('link');font.rel='stylesheet';font.href='vendor/fonts/fonts-barlow.css';document.head.appendChild(font);
 /* Use local, outlined SVGs only. Keep original interactive DOM elements,
    text labels, accessibility attributes, dataset values and event listeners.
    Leave document previews, editable content and printable reports untouched. */

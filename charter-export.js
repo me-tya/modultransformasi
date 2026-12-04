@@ -217,10 +217,10 @@ function setMode(v){try{S.ui.chxMode=v==='mono'?'mono':'color';if(typeof save===
  document.querySelectorAll('[data-chx-preview]').forEach(x=>x.__chxRender&&x.__chxRender());}
 function lib(url,ok){return new Promise((res,rej)=>{if(ok())return res();const s=document.createElement('script');s.src=url;s.onload=()=>ok()?res():rej(Error('Pustaka gagal dimuat'));s.onerror=()=>rej(Error('Pustaka gagal dimuat. Periksa koneksi internet.'));document.head.appendChild(s)})}
 const libs={
- h2c:()=>lib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>!!window.html2canvas),
- pdf:()=>lib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>!!window.jspdf),
- ppt:()=>lib('https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js',()=>!!window.PptxGenJS).catch(()=>lib('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js',()=>!!window.PptxGenJS)),
- zip:()=>lib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip)
+ h2c:()=>lib('vendor/html2canvas.min.js',()=>!!window.html2canvas),
+ pdf:()=>lib('vendor/jspdf-2.5.1.umd.min.js',()=>!!window.jspdf),
+ ppt:()=>lib('vendor/pptxgen.bundle.js',()=>!!window.PptxGenJS).catch(()=>lib('vendor/pptxgen.bundle.js',()=>!!window.PptxGenJS)),
+ zip:()=>lib('vendor/jszip.min.js',()=>!!window.JSZip)
 };
 function saveBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)}
 const say=m=>{try{toast(m)}catch(_){}};

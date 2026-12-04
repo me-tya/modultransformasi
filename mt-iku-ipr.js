@@ -155,7 +155,7 @@ function iprData(y){let all=[];try{all=actRows()}catch(e){}const today=new Date(
 function safeSt(x){try{return actStBase(x)}catch(e){return x.stat||''}}
 function actTitle(x){try{return actName(x)}catch(e){return x.nama||'Kegiatan'}}
 let excelJsP=null;
-function loadExcelJS(){if(window.ExcelJS)return Promise.resolve(window.ExcelJS);if(excelJsP)return excelJsP;excelJsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=()=>window.ExcelJS?res(window.ExcelJS):rej(new Error('ExcelJS tidak tersedia'));s.onerror=()=>{excelJsP=null;rej(new Error('Gagal memuat ExcelJS'))};document.head.appendChild(s)});return excelJsP}
+function loadExcelJS(){if(window.ExcelJS)return Promise.resolve(window.ExcelJS);if(excelJsP)return excelJsP;excelJsP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='vendor/exceljs.min.js';s.onload=()=>window.ExcelJS?res(window.ExcelJS):rej(new Error('ExcelJS tidak tersedia'));s.onerror=()=>{excelJsP=null;rej(new Error('Gagal memuat ExcelJS'))};document.head.appendChild(s)});return excelJsP}
 const HEAD=['No','IKU','Realisasi','Bukti Dukung','Kendala','Usulan Strategi','Tindakan yang dilaksanakan'];
 function sheetRows(D,t){const out=[];let last=null;D.rows.forEach(r=>{if(r.ssNo!==last){out.push({ss:true,v:[r.ssNo+'.',r.ssNama||'Sasaran Strategis '+r.ssNo,'','','','','']});last=r.ssNo}const p=D.tw[t-1][r.kode]||{};out.push({ss:false,v:[r.kode,r.nama,'','',p.kendala||'',r.strategi||'',p.tindakan||'']})});return out}
 async function buildXlsx(y){const D=iprData(y);

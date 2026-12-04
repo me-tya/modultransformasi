@@ -129,7 +129,7 @@ function redraw(){
  if(next){next.querySelector('.psbank-docsettings').scrollTop=settings;next.querySelector('.psbank-docscroll').scrollTop=previewScroll;hydrate()}
 }
 async function downloadPdf(m){
- if(!window.jspdf)await chLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>!!window.jspdf);
+ if(!window.jspdf)await chLib('vendor/jspdf-2.5.1.umd.min.js',()=>!!window.jspdf);
  const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,H=297,margin=17,usable=W-2*margin;let y=20,pageNo=1;
  const clean=t=>String(t??'').replace(/\*\*/g,'').replace(/[^\x20-\x7e\u00a0-\u00ff]/g,c=>({'→':'-','–':'-','—':'-','•':'*'}[c]||'?'));
  const header=()=>{pdf.setFillColor(16,47,86);pdf.rect(0,0,W,12,'F');pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');pdf.setFontSize(9);pdf.text('KEMENTERIAN KEUANGAN - DOKUMEN PERENCANAAN',margin,8);pdf.setTextColor(32,49,70)};
@@ -152,7 +152,7 @@ async function exportFile(){
  const m=model();
  try{
   if(d.format==='word'){
-   if(!window.JSZip)await chLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+   if(!window.JSZip)await chLib('vendor/jszip.min.js',()=>!!window.JSZip);
    mtRptDownloadBlob(api?.assertOfficialWordTemplate?await api.assertOfficialWordTemplate(await mtRptDocx(m)):await mtRptDocx(m),m.fileName+'.docx');
   }else if(d.format==='pdf')await (api?.exportFormalPdf?api.exportFormalPdf(m,m.fileName+'.pdf'):downloadPdf(m));
   else mtRptDownloadBlob(await rptPptx(m),m.fileName+'.pptx');

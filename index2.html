@@ -1,9 +1,9 @@
 <title>Modul Transformasi Kemenkeu</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&family=JetBrains+Mono:wght@500;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<link rel="stylesheet" href="vendor/fonts/fonts-main.css">
+<script src="vendor/xlsx-0.18.5.full.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
 <style>
 /* Satu Kemenkeu shell: sidebar navy gelap, topbar navy, aksen kuning; isi kartu putih padat */
 :root{
@@ -1330,13 +1330,13 @@ function chDocHTML(c,word){const p=chProg(c),X=S.ui.chx||{kop:1};const e=esc,ol=
  const sg=X.ttd?`<table style="width:100%;border-collapse:collapse;margin-top:26px"><tr>${[[c.ch,'Initiative Champion'],...(c.ow||[]).map(x=>[x,'Initiative Owner'])].slice(0,6).map(([n,r])=>`<td style="text-align:center;padding:0 8px;font-size:9.5px;color:#5F6B85"><div style="height:38px"></div><div style="border-top:1px solid #9BA5BC;padding-top:4px">${e(String(n||'').replace('Direktur Jenderal','Dirjen').replace('Kepala Badan Teknologi Informasi dan Intelijen Keuangan','Kepala BaTii'))}<br><i>${r}</i></div></td>`).join('')}</tr></table>`:'';
  const ft=`<table style="width:100%;border-collapse:collapse;margin-top:10px;background:#F2F5FA;font-size:9px;color:#5F6B85"><tr><td style="padding:6px 12px">${e(p.kode||c.prog)} · Charter Program Transformasi · Versi ${c.tahun} v${c.ver}</td><td style="padding:6px 12px;text-align:right">Dicetak dari Modul Transformasi · Satu Kemenkeu · ${fmtD(TODAY)}</td></tr></table>`;
  return head+`<div style="padding:${X.kop?'0 18px':'0'}">${body}${sg}${ft}</div>`}
-async function chPdf(c){try{toast('Menyiapkan PDF…');await chLib('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',()=>window.html2canvas);await chLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',()=>window.jspdf);
+async function chPdf(c){try{toast('Menyiapkan PDF…');await chLib('vendor/html2canvas.min.js',()=>window.html2canvas);await chLib('vendor/jspdf-2.5.1.umd.min.js',()=>window.jspdf);
  const box=document.createElement('div');box.style.cssText='position:fixed;left:-12000px;top:0;width:1123px;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#152033;padding:0 0 14px';box.innerHTML=chDocHTML(c);document.body.appendChild(box);
  const cv=await html2canvas(box,{scale:2,backgroundColor:'#ffffff'});box.remove();const pdf=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});const W=297,H=210,m=8;let w=W-2*m,h=cv.height*w/cv.width;if(h>H-2*m){h=H-2*m;w=cv.width*h/cv.height}
  pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',(W-w)/2,m,w,h);chSaveBlob(pdf.output('blob'),chFn(c,'pdf'));log('Ekspor charter PDF',c.prog)}catch(e){toast(e.message||'Gagal membuat PDF.')}}
 function chDoc(c){const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>Charter</title><style>@page Section1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:28pt 28pt 28pt 28pt}div.Section1{page:Section1}body{font-family:Arial,sans-serif;color:#152033}</style></head><body><div class="Section1">${chDocHTML(c,1)}</div></body></html>`;
  chSaveBlob(new Blob(['﻿',html],{type:'application/msword'}),chFn(c,'doc'));log('Ekspor charter Word',c.prog)}
-async function chPpt(c){try{toast('Menyiapkan PowerPoint…');await chLib('https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js',()=>window.PptxGenJS);
+async function chPpt(c){try{toast('Menyiapkan PowerPoint…');await chLib('vendor/pptxgen.bundle.js',()=>window.PptxGenJS);
  const X=S.ui.chx||{},p=chProg(c);const ppt=new PptxGenJS();ppt.layout='LAYOUT_WIDE';const s=ppt.addSlide();const F='Arial',NV='0B2447';
  s.background={color:'FFFFFF'};s.addShape(ppt.ShapeType.rect,{x:0,y:0,w:13.333,h:0.95,fill:{color:NV}});s.addShape(ppt.ShapeType.rect,{x:0,y:0.95,w:13.333,h:0.05,fill:{color:'FDB913'}});
  s.addShape(ppt.ShapeType.roundRect,{x:0.3,y:0.18,w:0.6,h:0.6,fill:{color:'FFFFFF'},rectRadius:0.08});s.addText('KEMENKEU',{x:0.3,y:0.18,w:0.6,h:0.6,fontSize:7,bold:true,color:NV,align:'center',fontFace:F});

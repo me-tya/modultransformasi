@@ -240,7 +240,7 @@ async function parseImportedCharters(file){
  // The legacy parser expects "Program Transformasi"; include newly generated
  // "Proyek Transformasi" decks from the same renderer as importable sources.
  if(!window.JSZip){
-  await chLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+  await chLib('vendor/jszip.min.js',()=>!!window.JSZip);
  }
  const zip=await JSZip.loadAsync(file),names=Object.keys(zip.files)
   .filter(n=>/^ppt\/slides\/slide\d+\.xml$/.test(n))
@@ -374,12 +374,12 @@ async function showProofPreview(btn){
    const frame=document.createElement('iframe');frame.title='Pratinjau PDF '+name;frame.src=fileUrl+'#toolbar=1';
    frame.className='mt-proof-preview-frame';body.appendChild(frame);
   }else if(ext==='docx'){
-   if(!window.docx?.renderAsync)await chLib('https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/dist/docx-preview.min.js',()=>!!window.docx?.renderAsync);
+   if(!window.docx?.renderAsync)await chLib('vendor/docx-preview-0.4.1.min.js',()=>!!window.docx?.renderAsync);
    if(!body.isConnected)return;
    body.replaceChildren();const pages=document.createElement('div');pages.className='mt-proof-docx-pages';body.appendChild(pages);
    await window.docx.renderAsync(file,pages,null,{breakPages:true,useBase64URL:true,renderHeaders:true,renderFooters:true});
   }else if(ext==='pptx'){
-   if(!window.JSZip)await chLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+   if(!window.JSZip)await chLib('vendor/jszip.min.js',()=>!!window.JSZip);
    const zip=await JSZip.loadAsync(file);
    const files=Object.keys(zip.files).filter(p=>/^ppt\/slides\/slide\d+\.xml$/.test(p)).sort((a,b)=>Number(a.match(/slide(\d+)/)?.[1])-Number(b.match(/slide(\d+)/)?.[1]));
    if(!body.isConnected)return;
@@ -623,7 +623,7 @@ document.addEventListener('click',async ev=>{
  const Docs=window.MT_PS_DOC;
  if(typeof Docs?.readLocalProof!=='function')return toast('Pembaca arsip lokal belum tersedia.');
  try{
-  if(!window.JSZip)await chLib('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',()=>!!window.JSZip);
+  if(!window.JSZip)await chLib('vendor/jszip.min.js',()=>!!window.JSZip);
   const zip=new JSZip();
   for(let i=0;i<ids.length;i++){
    const button=root.querySelector('[data-doc-proof-open="'+CSS.escape(ids[i])+'"]'),name=button?.dataset.docProofName||'Lampiran_'+(i+1);
