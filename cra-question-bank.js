@@ -7,7 +7,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "ALL"
   ],
-  "text": "Saya memahami masalah pada kondisi saat ini, risiko apabila perubahan tidak dilakukan, alasan perubahan perlu dilaksanakan sekarang, serta hasil utama yang ingin dicapai melalui {{SYSTEM}}.",
+  "text": "Saya memahami masalah pada kondisi saat ini, risiko apabila perubahan tidak dilakukan, alasan perubahan perlu dilaksanakan sekarang, serta hasil utama yang ingin dicapai melalui [Nama Sistem].",
   "note": "Mencakup urgensi, case for change, konsekuensi bila tidak berubah, dan outcome yang diharapkan.",
   "type": "likert",
   "required": true,
@@ -33,7 +33,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "ALL"
   ],
-  "text": "Saya melihat manfaat {{SYSTEM}}, memiliki motivasi untuk mendukungnya, dan bersedia menyesuaikan cara kerja agar implementasinya berhasil.",
+  "text": "Saya melihat manfaat [Nama Sistem], memiliki motivasi untuk mendukungnya, dan bersedia menyesuaikan cara kerja agar implementasinya berhasil.",
   "note": "Termasuk kesediaan berkolaborasi, menyelesaikan action item, dan meninggalkan kebiasaan kerja lama.",
   "type": "likert",
   "required": true,
@@ -59,7 +59,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "ALL"
   ],
-  "text": "Saya memahami proses target, tahapan implementasi, peran, serta tanggung jawab yang harus saya jalankan setelah {{SYSTEM}} diterapkan.",
+  "text": "Saya memahami proses target, tahapan implementasi, peran, serta tanggung jawab yang harus saya jalankan setelah [Nama Sistem] diterapkan.",
   "note": "Mencakup visi kondisi target, roadmap atau tahapan, perubahan dari kondisi saat ini, dan tindakan yang diharapkan dari peran Anda.",
   "type": "likert",
   "required": true,
@@ -85,7 +85,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "ALL"
   ],
-  "text": "Kebijakan, proses, teknologi, data, akses, waktu, kompetensi, sumber daya, dukungan pimpinan, dan koordinasi lintas unit yang diperlukan untuk menjalankan {{SYSTEM}} sudah tersedia atau memiliki rencana pemenuhan yang jelas.",
+  "text": "Kebijakan, proses, teknologi, data, akses, waktu, kompetensi, sumber daya, dukungan pimpinan, dan koordinasi lintas unit yang diperlukan untuk menjalankan [Nama Sistem] sudah tersedia atau memiliki rencana pemenuhan yang jelas.",
   "note": "Menilai kondisi untuk sukses dan dependensi aktual yang memengaruhi kesiapan, termasuk kapasitas organisasi untuk berubah.",
   "type": "likert",
   "required": true,
@@ -111,7 +111,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "ALL"
   ],
-  "text": "Indikator keberhasilan, target adopsi, dan cara pengukurannya sudah jelas sehingga kemajuan {{SYSTEM}} dapat dipantau secara objektif.",
+  "text": "Indikator keberhasilan, target adopsi, dan cara pengukurannya sudah jelas sehingga kemajuan [Nama Sistem] dapat dipantau secara objektif.",
   "note": "Contoh: penggunaan sistem, kepatuhan pada proses baru, kompetensi, kualitas layanan, perilaku, atau outcome bisnis.",
   "type": "likert",
   "required": true,
@@ -137,7 +137,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Probis"
   ],
-  "text": "Target proses bisnis setelah implementasi {{SYSTEM}} telah disepakati dan secara jelas menjawab pain point atau kebutuhan bisnis utama.",
+  "text": "Target proses bisnis setelah implementasi [Nama Sistem] telah disepakati dan secara jelas menjawab pain point atau kebutuhan bisnis utama.",
   "note": "Kesepakatan mencakup outcome proses, ruang lingkup, dan perubahan utama yang diharapkan.",
   "type": "likert",
   "required": true,
@@ -189,7 +189,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Probis"
   ],
-  "text": "Data bisnis, master/reference data, serta ownership kualitas data yang diperlukan untuk {{SYSTEM}} sudah siap.",
+  "text": "Data bisnis, master/reference data, serta ownership kualitas data yang diperlukan untuk [Nama Sistem] sudah siap.",
   "note": "Mencakup sumber data, pemilik data, mapping, cleansing, dan rekonsiliasi bila relevan.",
   "type": "likert",
   "required": true,
@@ -267,7 +267,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Arsitek"
   ],
-  "text": "Target architecture {{SYSTEM}} telah disepakati dan selaras dengan kebutuhan bisnis serta prinsip arsitektur organisasi.",
+  "text": "Target architecture [Nama Sistem] telah disepakati dan selaras dengan kebutuhan bisnis serta prinsip arsitektur organisasi.",
   "note": "Termasuk batas solusi, constraint, dan trade-off utama yang telah diputuskan.",
   "type": "likert",
   "required": true,
@@ -397,7 +397,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Pengembang"
   ],
-  "text": "Scope release, requirement prioritas, dan acceptance criteria {{SYSTEM}} sudah cukup stabil dan dipahami oleh seluruh tim Pengembang.",
+  "text": "Scope release, requirement prioritas, dan acceptance criteria [Nama Sistem] sudah cukup stabil dan dipahami oleh seluruh tim Pengembang.",
   "note": "Perubahan kritis menjelang go-live harus dikendalikan melalui mekanisme keputusan yang jelas.",
   "type": "likert",
   "required": true,
@@ -527,7 +527,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Operasional"
   ],
-  "text": "Model layanan {{SYSTEM}}, pembagian peran L1/L2/L3, support channel, dan jalur eskalasi telah dipahami oleh tim Operasional.",
+  "text": "Model layanan [Nama Sistem], pembagian peran L1/L2/L3, support channel, dan jalur eskalasi telah dipahami oleh tim Operasional.",
   "note": "Pastikan batas tanggung jawab antar-layer layanan jelas.",
   "type": "likert",
   "required": true,
@@ -566,7 +566,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Operasional"
   ],
-  "text": "Monitoring, alerting, dashboard, log, dan akses diagnostik untuk {{SYSTEM}} sudah tersedia dan dapat digunakan oleh tim Operasional.",
+  "text": "Monitoring, alerting, dashboard, log, dan akses diagnostik untuk [Nama Sistem] sudah tersedia dan dapat digunakan oleh tim Operasional.",
   "note": "Tim harus dapat mendeteksi serta melakukan diagnosis awal tanpa ketergantungan penuh pada Pengembang.",
   "type": "likert",
   "required": true,
@@ -631,7 +631,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Operasional"
   ],
-  "text": "SLA/OLA, service KPI, klasifikasi prioritas, target pemulihan, dan mekanisme pelaporan kinerja layanan telah ditetapkan untuk {{SYSTEM}}.",
+  "text": "SLA/OLA, service KPI, klasifikasi prioritas, target pemulihan, dan mekanisme pelaporan kinerja layanan telah ditetapkan untuk [Nama Sistem].",
   "note": "Indikator layanan harus memungkinkan kualitas dukungan dipantau secara berkala.",
   "type": "likert",
   "required": true,
@@ -657,7 +657,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "CMO"
   ],
-  "text": "CMO telah memfasilitasi Pemilik Proses Bisnis menyusun Analisis Dampak Perubahan {{SYSTEM}} terhadap proses, people, organisasi, teknologi, kompetensi, dan cara kerja per kelompok stakeholder.",
+  "text": "CMO telah memfasilitasi Pemilik Proses Bisnis menyusun Analisis Dampak Perubahan [Nama Sistem] terhadap proses, people, organisasi, teknologi, kompetensi, dan cara kerja per kelompok stakeholder.",
   "note": "Analisis dampak disusun bersama Probis agar berbasis perubahan proses yang nyata dan menjadi input utama strategi Change Management.",
   "type": "likert",
   "required": true,
@@ -761,7 +761,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "CMO"
   ],
-  "text": "Threshold keberhasilan Change Management dan indikator adopsi {{SYSTEM}} telah ditetapkan secara terukur dan disepakati dengan pemilik program/proses bisnis.",
+  "text": "Threshold keberhasilan Change Management dan indikator adopsi [Nama Sistem] telah ditetapkan secara terukur dan disepakati dengan pemilik program/proses bisnis.",
   "note": "Contoh: tingkat penggunaan, completion proses baru, kepatuhan, kompetensi, atau indikator perilaku yang relevan.",
   "type": "likert",
   "required": true,
@@ -787,7 +787,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "PMO"
   ],
-  "text": "Scope, outcome, success criteria, dan batas tanggung jawab program/project {{SYSTEM}} telah disepakati lintas workstream.",
+  "text": "Scope, outcome, success criteria, dan batas tanggung jawab program/project [Nama Sistem] telah disepakati lintas workstream.",
   "note": "Mencegah perbedaan interpretasi mengenai apa yang termasuk atau tidak termasuk delivery.",
   "type": "likert",
   "required": true,
@@ -917,7 +917,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Pengguna"
   ],
-  "text": "Saya mengetahui kapan saya mulai wajib menggunakan {{SYSTEM}} dan apa saja yang berubah dari cara kerja saya saat ini.",
+  "text": "Saya mengetahui kapan saya mulai wajib menggunakan [Nama Sistem] dan apa saja yang berubah dari cara kerja saya saat ini.",
   "note": "Termasuk tanggal mulai, transaksi atau layanan yang terdampak, dan pekerjaan yang tidak lagi dilakukan dengan cara lama.",
   "type": "likert",
   "required": true,
@@ -930,7 +930,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Pengguna"
   ],
-  "text": "Saya melihat {{SYSTEM}} akan memudahkan atau mempercepat pekerjaan saya.",
+  "text": "Saya melihat [Nama Sistem] akan memudahkan atau mempercepat pekerjaan saya.",
   "note": "Nilai berdasarkan pekerjaan Anda sehari-hari, bukan manfaat program secara umum.",
   "type": "likert",
   "required": true,
@@ -943,7 +943,7 @@ window.CRA_ORIGINAL_BANK=[
   "roles": [
    "Pengguna"
   ],
-  "text": "Atasan langsung saya mendorong penggunaan {{SYSTEM}} dan memberi waktu bagi saya untuk mempelajarinya.",
+  "text": "Atasan langsung saya mendorong penggunaan [Nama Sistem] dan memberi waktu bagi saya untuk mempelajarinya.",
   "note": "Termasuk arahan, contoh dari atasan, dan alokasi waktu untuk pelatihan atau latihan.",
   "type": "likert",
   "required": true,
@@ -961,7 +961,7 @@ window.CRA_ORIGINAL_BANK=[
    "Go-Live",
    "Post Go-Live"
   ],
-  "text": "Saya mengetahui langkah-langkah transaksi atau pekerjaan yang menjadi tugas saya di {{SYSTEM}}.",
+  "text": "Saya mengetahui langkah-langkah transaksi atau pekerjaan yang menjadi tugas saya di [Nama Sistem].",
   "note": "Mencakup alur utama dan kasus yang sering terjadi pada pekerjaan Anda.",
   "type": "likert",
   "required": true,
@@ -979,7 +979,7 @@ window.CRA_ORIGINAL_BANK=[
    "Go-Live",
    "Post Go-Live"
   ],
-  "text": "Saya mengetahui harus menghubungi siapa atau menggunakan kanal apa apabila mengalami kendala dalam menggunakan {{SYSTEM}}.",
+  "text": "Saya mengetahui harus menghubungi siapa atau menggunakan kanal apa apabila mengalami kendala dalam menggunakan [Nama Sistem].",
   "note": "Misalnya Service Desk, change agent, PIC unit, FAQ, atau panduan pengguna.",
   "type": "likert",
   "required": true,
@@ -997,7 +997,7 @@ window.CRA_ORIGINAL_BANK=[
    "Go-Live",
    "Post Go-Live"
   ],
-  "text": "Saya sudah mencoba sendiri transaksi utama saya di {{SYSTEM}} melalui pelatihan, simulasi, atau lingkungan uji.",
+  "text": "Saya sudah mencoba sendiri transaksi utama saya di [Nama Sistem] melalui pelatihan, simulasi, atau lingkungan uji.",
   "note": "Nilai berdasarkan praktik langsung, bukan hanya mengikuti paparan atau menonton demo.",
   "type": "likert",
   "required": true,
@@ -1015,7 +1015,7 @@ window.CRA_ORIGINAL_BANK=[
    "Go-Live",
    "Post Go-Live"
   ],
-  "text": "Saya sudah memiliki akun, hak akses, dan perangkat yang dibutuhkan untuk menggunakan {{SYSTEM}}.",
+  "text": "Saya sudah memiliki akun, hak akses, dan perangkat yang dibutuhkan untuk menggunakan [Nama Sistem].",
   "note": "Termasuk akun yang aktif, peran atau hak akses yang sesuai, serta perangkat dan jaringan yang memadai.",
   "type": "likert",
   "required": true,
@@ -1033,7 +1033,7 @@ window.CRA_ORIGINAL_BANK=[
    "Go-Live",
    "Post Go-Live"
   ],
-  "text": "Saya yakin dapat menjalankan pekerjaan rutin saya dengan {{SYSTEM}} tanpa harus terus-menerus meminta bantuan.",
+  "text": "Saya yakin dapat menjalankan pekerjaan rutin saya dengan [Nama Sistem] tanpa harus terus-menerus meminta bantuan.",
   "note": "Nilai kepercayaan diri Anda untuk bekerja mandiri pada kondisi sehari-hari.",
   "type": "likert",
   "required": true,
