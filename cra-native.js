@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 let ctx=null,tab='create',selected='',responding='',editing='',actionEdit='',bankEditId='',filterText='',bankFilter='',bankDim='ALL',bankRole='ALL',comparison='',roles=['Probis'],answers={},draft=null,respondentName='',respondentUnit='',anSurvey='',apSurvey='';
-const KEY='__CRA_NATIVE__',ROLES=['ALL','Probis','Arsitek','Pengembang','Operasional','CMO','PMO','Pengguna'],ROUNDS=['Baseline','Pre Go-Live','Go-Live','Post Go-Live'],DIM={A:'Awareness',D:'Desire',K:'Knowledge',A2:'Ability',S:'Stakeholder Support',H:'Habit/Adoption',R:'Reinforcement'};
+const KEY='__CRA_NATIVE__',ROLES=['ALL','Probis','Arsitek','Pengembang','Operasional','CMO','PMO','Pengguna'],ROUNDS=['Baseline','Pre Go-Live','Go-Live','Post Go-Live'],DIM={A:'Awareness',D:'Desire',K:'Knowledge',A2:'Ability',R:'Reinforcement',S:'Stakeholder & Resistensi',H:'Hypercare & Pasca Go-Live'};
 /* Panduan waktu pengukuran CRA (2026-11-24): minimal Baseline + Pre Go-Live; Go-Live & Post Go-Live opsional.
    Critical Gate dipakai sebagai dasar keputusan go/no-go pada round Pre Go-Live. */
 const ROUND_LABEL={'Baseline':'Baseline (wajib)','Pre Go-Live':'Pre Go-Live (wajib)','Go-Live':'Go-Live (opsional)','Post Go-Live':'Post Go-Live (opsional)'};
@@ -89,8 +89,8 @@ const compareSelect=v.querySelector('#cra2-compare');if(compareSelect)compareSel
    Critical Gate, Root Cause (alasan skor ≤2), Kontrol Kualitas, Auto Insight, Executive Brief,
    Generate Action Plan (Critical Gate → Root Cause → Gap Dimensi → Gap Role), keputusan Tindak Lanjuti/Tolak,
    dan kirim ke Aktivitas (kategori T-Survey) — mengikuti logika Dashboard CM. */
-const DIM_ORDER=['A','D','K','A2','S','H','R'],PRIV_N=5;
-const DIM_FULL={A:'Awareness',D:'Desire',K:'Knowledge',A2:'Ability',S:'Stakeholder & Resistensi',H:'Hypercare & Pasca Go-Live',R:'Reinforcement'};
+const DIM_ORDER=['A','D','K','A2','R','S','H'],PRIV_N=5;
+const DIM_FULL={A:'Awareness',D:'Desire',K:'Knowledge',A2:'Ability',R:'Reinforcement',S:'Stakeholder & Resistensi',H:'Hypercare & Pasca Go-Live'};
 const ROLE_TITLE={Probis:'Pemilik Proses Bisnis',Arsitek:'Arsitek',Pengembang:'Pengembang',Operasional:'Operasional',CMO:'Change Management Officer',PMO:'Project/Program Management Officer',Pengguna:'Pengguna Akhir'};
 const ROLE_CODE={Probis:'PB',Arsitek:'AR',Pengembang:'DEV',Operasional:'OPS',CMO:'CM',PMO:'PM',Pengguna:'USR','Lintas Role':'CORE'},DIM_CODE={A:'A',D:'D',K:'K',A2:'AB',S:'S',H:'H',R:'R'};
 const roleTitle=r=>ROLE_TITLE[r]||r;
