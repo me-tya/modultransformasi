@@ -1,4 +1,4 @@
-/* Bank pertanyaan CRA resmi dari DashboardCM — 70 pertanyaan. */
+/* Bank pertanyaan CRA resmi dari DashboardCM — 78 pertanyaan (10 umum + 10 per role teknis + 8 Pengguna). */
 window.CRA_ORIGINAL_BANK=[
  {
   "id": "CORE-A1",
@@ -909,5 +909,134 @@ window.CRA_ORIGINAL_BANK=[
   "type": "likert",
   "required": true,
   "critical": true
+ },
+ {
+  "id": "USR-A1",
+  "dimension": "A",
+  "dimensionLabel": "Awareness",
+  "roles": [
+   "Pengguna"
+  ],
+  "text": "Saya mengetahui kapan saya mulai wajib menggunakan {{SYSTEM}} dan apa saja yang berubah dari cara kerja saya saat ini.",
+  "note": "Termasuk tanggal mulai, transaksi atau layanan yang terdampak, dan pekerjaan yang tidak lagi dilakukan dengan cara lama.",
+  "type": "likert",
+  "required": true,
+  "critical": false
+ },
+ {
+  "id": "USR-D1",
+  "dimension": "D",
+  "dimensionLabel": "Desire",
+  "roles": [
+   "Pengguna"
+  ],
+  "text": "Saya melihat {{SYSTEM}} akan memudahkan atau mempercepat pekerjaan saya.",
+  "note": "Nilai berdasarkan pekerjaan Anda sehari-hari, bukan manfaat program secara umum.",
+  "type": "likert",
+  "required": true,
+  "critical": false
+ },
+ {
+  "id": "USR-D2",
+  "dimension": "D",
+  "dimensionLabel": "Desire",
+  "roles": [
+   "Pengguna"
+  ],
+  "text": "Atasan langsung saya mendorong penggunaan {{SYSTEM}} dan memberi waktu bagi saya untuk mempelajarinya.",
+  "note": "Termasuk arahan, contoh dari atasan, dan alokasi waktu untuk pelatihan atau latihan.",
+  "type": "likert",
+  "required": true,
+  "critical": false
+ },
+ {
+  "id": "USR-K1",
+  "dimension": "K",
+  "dimensionLabel": "Knowledge",
+  "roles": [
+   "Pengguna"
+  ],
+  "rounds": [
+   "Pre Go-Live",
+   "Go-Live",
+   "Post Go-Live"
+  ],
+  "text": "Saya mengetahui langkah-langkah transaksi atau pekerjaan yang menjadi tugas saya di {{SYSTEM}}.",
+  "note": "Mencakup alur utama dan kasus yang sering terjadi pada pekerjaan Anda.",
+  "type": "likert",
+  "required": true,
+  "critical": false
+ },
+ {
+  "id": "USR-K2",
+  "dimension": "K",
+  "dimensionLabel": "Knowledge",
+  "roles": [
+   "Pengguna"
+  ],
+  "rounds": [
+   "Pre Go-Live",
+   "Go-Live",
+   "Post Go-Live"
+  ],
+  "text": "Saya mengetahui harus menghubungi siapa atau menggunakan kanal apa apabila mengalami kendala dalam menggunakan {{SYSTEM}}.",
+  "note": "Misalnya Service Desk, change agent, PIC unit, FAQ, atau panduan pengguna.",
+  "type": "likert",
+  "required": true,
+  "critical": false
+ },
+ {
+  "id": "USR-AB1",
+  "dimension": "A2",
+  "dimensionLabel": "Ability",
+  "roles": [
+   "Pengguna"
+  ],
+  "rounds": [
+   "Pre Go-Live",
+   "Go-Live",
+   "Post Go-Live"
+  ],
+  "text": "Saya sudah mencoba sendiri transaksi utama saya di {{SYSTEM}} melalui pelatihan, simulasi, atau lingkungan uji.",
+  "note": "Nilai berdasarkan praktik langsung, bukan hanya mengikuti paparan atau menonton demo.",
+  "type": "likert",
+  "required": true,
+  "critical": true
+ },
+ {
+  "id": "USR-AB2",
+  "dimension": "A2",
+  "dimensionLabel": "Ability",
+  "roles": [
+   "Pengguna"
+  ],
+  "rounds": [
+   "Pre Go-Live",
+   "Go-Live",
+   "Post Go-Live"
+  ],
+  "text": "Saya sudah memiliki akun, hak akses, dan perangkat yang dibutuhkan untuk menggunakan {{SYSTEM}}.",
+  "note": "Termasuk akun yang aktif, peran atau hak akses yang sesuai, serta perangkat dan jaringan yang memadai.",
+  "type": "likert",
+  "required": true,
+  "critical": true
+ },
+ {
+  "id": "USR-AB3",
+  "dimension": "A2",
+  "dimensionLabel": "Ability",
+  "roles": [
+   "Pengguna"
+  ],
+  "rounds": [
+   "Pre Go-Live",
+   "Go-Live",
+   "Post Go-Live"
+  ],
+  "text": "Saya yakin dapat menjalankan pekerjaan rutin saya dengan {{SYSTEM}} tanpa harus terus-menerus meminta bantuan.",
+  "note": "Nilai kepercayaan diri Anda untuk bekerja mandiri pada kondisi sehari-hari.",
+  "type": "likert",
+  "required": true,
+  "critical": false
  }
 ];
