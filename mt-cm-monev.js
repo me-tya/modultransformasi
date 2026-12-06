@@ -155,7 +155,19 @@ function reviu(ms,mf,mk){const rows=implRows(mf),D=rows.map(devOf),ev=evRows(mf)
 
 /* ---------- Evaluasi Pascaimplementasi ---------- */
 const STEP={'Bulanan':1,'Dua bulanan':2,'Triwulanan':3};
-function titikOf(m){const out=[];if(!m||!m.goLive)return out;const st=STEP[m.titik]||1,end=m.akhir||'';let d=new Date(m.goLive+'T00:00:00');for(let i=1;i<=12;i++){d=new Date(d.getFullYear(),d.getMonth()+st,d.getDate());const s=d.toISOString().slice(0,10);if(end&&s>end){if(!out.length||out[out.length-1]<end)out.push(end);break}out.push(s);if(!end&&i>=3)break}return out}
+function titikOf(m){
+ const out=[];if(!m||!m.goLive)return out;
+ const st=STEP[m.titik]||1,end=m.akhir||'',anchor=new Date(m.goLive+'T00:00:00');
+ const key=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ for(let i=1;i<=12;i++){
+  const month=anchor.getMonth()+st*i,year=anchor.getFullYear()+Math.floor(month/12),monthIndex=((month%12)+12)%12;
+  const lastDay=new Date(year,monthIndex+1,0).getDate(),day=Math.min(anchor.getDate(),lastDay);
+  const s=key(new Date(year,monthIndex,day));
+  if(end&&s>end){if(!out.length||out[out.length-1]<end)out.push(end);break}
+  out.push(s);if(!end&&i>=3)break;
+ }
+ return out;
+}
 function tline(m){const ev=P().filter(x=>x.jenisCatatan==='EVAL-CM'&&x.modul===m.modul),T=titikOf(m);
  return '<div class="mv-tl"><span class="dn" title="Go-live '+fmtD(m.goLive)+'">●<small>Go-live '+fmtD(m.goLive).slice(0,5)+'</small></span>'+T.map((t,i)=>{const e=ev.find(x=>x.titik==='Evaluasi '+(i+1));const cls=e?(e.kirim?'dn':'cu'):(t<TODAY?'late':'');return '<span class="'+cls+'" title="Evaluasi '+(i+1)+' · '+fmtD(t)+'">●<small>E'+(i+1)+' '+fmtD(t).slice(0,5)+'</small></span>'}).join('')+'</div>'}
 function pasca(ms,mf,mk){S.ui.sub.pasca=S.ui.sub.pasca||'ev';const sub=S.ui.sub.pasca;
