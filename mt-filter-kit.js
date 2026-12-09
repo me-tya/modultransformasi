@@ -456,6 +456,19 @@ function placeTblSearch(){
   if(el.classList.contains('subt')){if(el.closest('.ov,.modal'))continue;cur={nav:el,tables:[]};groups.push(cur)}
   else if(cur)cur.tables.push(el)}
  groups.forEach(function(g){
+  /* Subtab tanpa tabel dengan kolom "Cari & sorot" (.mvhl, mis. Matriks POSTeR di ADP): pindahkan ke
+     slot Cari di kanan baris subtab, sama seperti tab bertabel, agar lebar tab tetap statis. */
+  if(g.tables.length===0){
+   var band0=g.nav.parentNode,card0=band0&&band0.closest('.card'),hl=card0&&card0.nextElementSibling;
+   var hin=hl&&hl.matches('.mvhl')&&hl.querySelector('input[data-hl]');
+   if(hin&&!band0.querySelector(':scope > .mt-tabsearch')){
+    var hlab=document.createElement('label');hlab.className='mt-tabsearch mt-tabsearch-tbl mt-tabsearch-hl';hlab.innerHTML=ICON;
+    hlab.appendChild(hin);hl.remove();
+    if(g.nav.nextSibling)band0.insertBefore(hlab,g.nav.nextSibling);else band0.appendChild(hlab);
+    band0.classList.add('mt-subt-row');
+   }
+   return;
+  }
   if(g.tables.length!==1)return;
   var inp=g.tables[0].querySelector('.tsearch input[data-q]');if(!inp)return;
   var lab=document.createElement('label');lab.className='mt-tabsearch mt-tabsearch-tbl';lab.innerHTML=ICON;
