@@ -1,7 +1,7 @@
 /* Modul Transformasi — Bantuan & Cheatsheet Visual RKMK v6 / PMBOK 8
    Bantuan = petunjuk pemakaian aplikasi; Cheatsheet = acuan tata kelola.
    Acuan internal: Draft RKMK Peta Rencana Transformasi Digital (6), Bagian J hlm 45–52.
-   Studi kasus SIPN/Sinergi BAS: visual referensi praktik, bukan ketentuan universal.
+   Studi kasus SIPN: visual referensi praktik, bukan ketentuan universal.
 */
 (function(){
 "use strict";
@@ -254,7 +254,7 @@ function cmCommunication(){
  ['Ikuti milestone','Komunikasi pengguna dikaitkan ke uji coba 2027, bukan ditumpuk di akhir 2026.']
  ];
  var kinds=[
- ['Proses bisnis','Mapping, tagging TKD, kodefikasi, pedoman','DJKN / pemilik probis'],
+ ['Proses bisnis','Data pembanding, ekstraksi bangunan, pedoman penilaian','DJKN / pemilik probis'],
  ['Teknis aplikasi','Bug, integrasi API, sinkronisasi data','Puspensi / BaTii'],
  ['Akses & akun','SSO, MFA, pengguna eksternal','Service Desk BaTii'],
  ['Teknis data','Kualitas, validasi dan pertukaran data','Pusdatin / BaTii']
@@ -266,9 +266,9 @@ function cmCommunication(){
  '<div class="sk-commStage"><div class="sk-commCode">T0<span>Swabantu</span></div><div class="sk-commDesc"><b>Portal knowledge, FAQ per fitur, video tutorial</b><span>Pengguna mencari jawaban sendiri sebelum membuat tiket.</span></div></div>'+
  '<div class="sk-commStage"><div class="sk-commCode t1">T1<span>Kanal transisi</span></div><div class="sk-commDesc"><b>Submit issue + Helpdesk</b><span>Koordinasi kelompok pengguna, pemilahan dan pencatatan tiket menurut jenis isu. SLA mengikuti kesepakatan layanan.</span></div></div>'+
  '<div class="sk-commStage"><div class="sk-commCode t2">T2<span>Penanganan</span></div><div class="sk-commDesc"><div class="sk-commKinds">'+kinds.map(function(x){return '<div class="sk-commKind"><b>'+x[0]+'</b><p>'+x[1]+'</p><strong>↗ '+x[2]+'</strong></div>'}).join('')+'</div></div></div>'+
- '<div class="sk-commStage"><div class="sk-commCode t3">T3<span>Eskalasi</span></div><div class="sk-commDesc"><b>Forum Sinergi BAS → Steering Committee</b><span>Isu kebijakan, lintas K/L–Pemda, atau perubahan pedoman.</span></div></div>'+
+ '<div class="sk-commStage"><div class="sk-commCode t3">T3<span>Eskalasi</span></div><div class="sk-commDesc"><b>Forum koordinasi DJKN–Pemda → Steering Committee</b><span>Isu kebijakan, lintas K/L–Pemda, atau perubahan pedoman.</span></div></div>'+
  '</div><aside><h4 class="sk-msgTitle">Pesan kunci sosialisasi</h4>'+msgs.map(function(x,i){return '<div class="sk-msg"><i>'+(i+1)+'</i>'+x+'</div>'}).join('')+'</aside></div>'+
- note('Contoh SIPN/Sinergi BAS pada slide digunakan sebagai <b>referensi desain komunikasi</b>. Penyebutan PIC dan SLA harus disesuaikan dengan proyek masing-masing.',true);
+ note('Contoh SIPN pada slide digunakan sebagai <b>referensi desain komunikasi</b>. Penyebutan PIC dan SLA harus disesuaikan dengan proyek masing-masing.',true);
 }
 function cmTraining(){var topics=[
  ['Kebijakan','Peraturan, keputusan, pedoman serta dasar tata kelola.','Semua'],
