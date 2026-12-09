@@ -740,3 +740,12 @@ html.mt-ui-embedded :is(.tabs .count-badge,.cm-ap-cnt,.prio-tab-n){
 /* Bar tab yang lebarnya mengikuti isi (tidak penuh): tiap tab selebar tab terpanjang */
 #app #view :is(.psbank-subtabs,.psbank-mapping-tabs,.psbank-proj-editor-tabs,.ps27-minitabs,.prio-subtabs,.ws-tabs){display:inline-grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important}
 .ov :is(.psbank-dialogtabs,.tm-dtabs){display:inline-grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important}
+
+/* 261209 — CMO Perencanaan: keempat subtab (Stakeholder, Matriks Experience–Support, Komunikasi, Pelatihan)
+   sama lebar, mengikuti tab terpanjang, agar tab aktif tidak tampak melebar sendirian. */
+#app .mt-subtab-host:has(> .subt > a[data-k="rencana"]) > .subt{
+ display:grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important;
+}
+#app .mt-subtab-host:has(> .subt > a[data-k="rencana"]) > .subt > a{
+ justify-content:center!important;text-align:center!important;min-width:0!important;
+}
