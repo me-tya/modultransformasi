@@ -4619,7 +4619,14 @@ ACT.chexp=el=>{const c=S.charters.find(x=>x.id===el.dataset.id);if(!c)return;con
 /* ---- ekspor ---- */
 const chFn=(c,ext)=>`Charter_${(chProg(c).kode||c.prog)}_v${c.ver}.${ext}`;
 function chSaveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Unduhan '+name+' dijalankan. Di mode pratinjau unduhan bisa diblokir; buka dari GitHub Pages.')}
-function chLib(src,test){if(test())return Promise.resolve();return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>res();s.onerror=()=>rej(new Error('Pustaka ekspor tidak dapat dimuat.'));document.head.appendChild(s)})}
+/* 261209: muat pustaka dengan percobaan ulang (mis. saat GitHub Pages sedang memperbarui situs atau koneksi tersendat);
+   permintaan yang sama tidak dimuat dua kali bersamaan. */
+const CHLIB_P={};
+function chLib(src,test){if(test())return Promise.resolve();if(CHLIB_P[src])return CHLIB_P[src];
+ const once=(u)=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=()=>res();s.onerror=()=>{s.remove();rej(new Error('Pustaka ekspor tidak dapat dimuat.'))};document.head.appendChild(s)});
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const p=once(src).catch(()=>wait(700).then(()=>test()?0:once(src+(src.includes('?')?'&':'?')+'r='+Date.now()))).catch(()=>wait(1800).then(()=>test()?0:once(src+(src.includes('?')?'&':'?')+'r2='+Date.now())));
+ CHLIB_P[src]=p.then(()=>{delete CHLIB_P[src]},e=>{delete CHLIB_P[src];throw e});return CHLIB_P[src]}
 function chDocHead(c,title,pg,tot=4){const p=chProg(c),X=S.ui.chx||{kop:1},e=esc;const last=(c.log||[]).filter(l=>l.st==='Disahkan').slice(-1)[0];
  return X.kop?`<table style="width:100%;border-collapse:collapse;background:#0B2447;border-bottom:3px solid #FDB913"><tr><td style="width:56px;padding:12px 6px 12px 18px"><div style="width:46px;height:46px;border-radius:8px;background:#ffffff;color:#0B2447;font-size:8px;font-weight:bold;text-align:center;line-height:46px">KEMENKEU</div></td><td style="width:56px;padding:12px 6px"><div style="width:46px;height:46px;border-radius:8px;background:#FDB913;color:#0B2447;font-size:10px;font-weight:bold;text-align:center;line-height:46px">BaTii</div></td>
  <td style="padding:12px 10px"><div style="color:#FDB913;font-size:10px;letter-spacing:1.6px;font-weight:bold">KEMENTERIAN KEUANGAN REPUBLIK INDONESIA</div><div style="color:#ffffff;font-size:18px;font-weight:bold;margin-top:3px">${title}: <span style="color:#FDB913">${e(chJudul(c))}</span></div></td>
