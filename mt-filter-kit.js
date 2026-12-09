@@ -427,14 +427,12 @@ function mtCompactCommunication(view){
  if(!table||!o||table.classList.contains('mt-kom-compact'))return;
  var code=o.cols.find(function(c){return c.k==='_cc'}),wbs=o.cols.find(function(c){return c.k==='_wbs'}),module=o.cols.find(function(c){return c.k==='modul'}),mon=o.cols.find(function(c){return c.k==='_mon'});
  if(module)module.tbl=false;if(mon)mon.tbl=false;
- if(code&&wbs){var original=code.r;wbs.tbl=false;code.r=function(r){
-  var item=window.MTCC&&MTCC.wbsFor(r.modul,'K');
-  return original(r)+(item?'<span class="mt-kom-wbs" title="'+esc(MTCC.wbsText(r.modul,'K'))+'">WBS: '+esc(item.k)+'</span>':'<span class="mt-kom-wbs">WBS: —</span>');
- }}
+ /* 261209: Kode WBS tampil sebagai kolom sendiri (span.code → klik membuka detail WBS), tidak lagi ditumpuk di kolom Kode. */
+ if(wbs){wbs.tbl=true;wbs.l='WBS';}
  table.classList.add('mt-kom-compact');
  function columns(){
   var tbl=table.querySelector('table.tcard');if(!tbl||tbl.querySelector('colgroup.mt-kom-cols'))return;
-  var weights={_cc:11,rin:14,k_info:17,k_kanal:12,k_keg:21,k_waktu:12,k_pic:7};
+  var weights={_cc:10,_wbs:11,rin:13,k_info:15,k_kanal:11,k_keg:18,k_waktu:11,k_pic:7};
   var cols=o.cols.filter(function(c){return c.t!=='sec'&&c.tbl!==false&&(!c.show||c.show())});
   var cg=document.createElement('colgroup');cg.className='mt-kom-cols';
   var values=cols.map(function(c){return weights[c.k]||8});if(o.rowAct||o.edit||o.del)values.push(6);
