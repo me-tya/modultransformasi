@@ -4014,6 +4014,13 @@ function mtCompactWorkbars(view){
   if(!host||host.children.length!==1||host.id)return;
   host.classList.add('mt-subtab-host');
   var next=host.nextElementSibling;
+  /* Subtab tanpa tabel dengan kolom "Cari & sorot" (mis. Matriks Experience–Support): taruh di slot
+     utilitas yang sama dengan tab lain agar lebar dan posisi tab tetap statis saat berpindah tab. */
+  if(next&&next.matches('.mvhl')){
+   var hin=next.querySelector('input[data-hl]');if(!hin)return;
+   var hu=document.createElement('div');hu.className='mt-subtab-utilities';hu.setAttribute('role','group');hu.setAttribute('aria-label','Pencarian');
+   var hs=document.createElement('div');hs.className='tsearch';hs.appendChild(hin);hu.appendChild(hs);host.appendChild(hu);next.remove();return;
+  }
   if(!next||!next.matches('.card[id^="tw-"]'))return;
   var toolbar=next.querySelector(':scope > .tbar');
   if(!toolbar)return;
