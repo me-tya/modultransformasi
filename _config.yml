@@ -10,4 +10,6 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - node_modules
-  - vendor
+# JANGAN tambahkan 'vendor' ke daftar ini: folder vendor/ berisi pustaka yang dipakai aplikasi
+# (Chart.js, jsPDF, html2canvas, PptxGenJS, JSZip, ExcelJS, PDF.js, font). Bila dikecualikan, file-file itu 404
+# di GitHub Pages sehingga grafik dan ekspor PDF/PPTX/Word gagal ("Pustaka ekspor tidak dapat dimuat").
