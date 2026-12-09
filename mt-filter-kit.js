@@ -432,7 +432,7 @@ function mtCompactCommunication(view){
  table.classList.add('mt-kom-compact');
  function columns(){
   var tbl=table.querySelector('table.tcard');if(!tbl||tbl.querySelector('colgroup.mt-kom-cols'))return;
-  var weights={_cc:10,_wbs:11,rin:13,k_info:15,k_kanal:11,k_keg:18,k_waktu:11,k_pic:7};
+  var weights={_cc:9,k_keg:17,sas:15,k_info:15,k_kanal:10,k_waktu:11,k_pic:8,_wbs:10};
   var cols=o.cols.filter(function(c){return c.t!=='sec'&&c.tbl!==false&&(!c.show||c.show())});
   var cg=document.createElement('colgroup');cg.className='mt-kom-cols';
   var values=cols.map(function(c){return weights[c.k]||8});if(o.rowAct||o.edit||o.del)values.push(6);

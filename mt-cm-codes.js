@@ -25,11 +25,13 @@
   let changed=false;
   /* Kode ganda (mis. baris hasil salin) dikosongkan dulu agar diberi nomor baru. */
   const seen=new Set();
-  [['sub','cc'],['ind','cc'],['sh','cc'],['sh','ck'],['sh','cp']].forEach(([c,f])=>(S[c]||[]).forEach(x=>{if(!x||!x[f])return;const k=x.modul+'|'+x[f];if(seen.has(k)||!RE.test(x[f])){delete x[f];changed=true}else seen.add(k)}));
+  /* Kegiatan komunikasi/pelatihan (S.impl, kg) memegang kode K/P; stakeholder hanya S. */
+  const KG=typeof kgList==='function'?kgList():[];const src=c=>c==='kg'?KG:(S[c]||[]);
+  [['sub','cc'],['ind','cc'],['sh','cc'],['kg','ck'],['kg','cp'],['sh','ck'],['sh','cp']].forEach(([c,f])=>src(c).forEach(x=>{if(!x||!x[f])return;const k=x.modul+'|'+x[f];if(seen.has(k)||!RE.test(x[f])){delete x[f];changed=true}else seen.add(k)}));
   const max={};const bump=(mk,L,n)=>{const k=mk+'|'+L;if(n>(max[k]||0))max[k]=n};
   const meta=mk=>(S.modMeta[mk]=S.modMeta[mk]||{});
-  const rows=[['sub','cc','D'],['ind','cc','I'],['sh','cc','S'],['sh','ck','K'],['sh','cp','P']];
-  rows.forEach(([c,f,L])=>(S[c]||[]).forEach(x=>{if(x&&x.modul&&x[f])bump(x.modul,L,num(x[f]))}));
+  const rows=[['sub','cc','D'],['ind','cc','I'],['sh','cc','S'],['sh','ck','K'],['sh','cp','P'],['kg','ck','K'],['kg','cp','P']];
+  rows.forEach(([c,f,L])=>src(c).forEach(x=>{if(x&&x.modul&&x[f])bump(x.modul,L,num(x[f]))}));
   Object.entries(S.modMeta||{}).forEach(([mk,m])=>{if(!m)return;Object.values(m.rc||{}).forEach(c=>bump(mk,'R',num(c)));Object.entries(m.cseq||{}).forEach(([L,n])=>bump(mk,L,+n||0))});
   const next=(mk,L)=>{const k=mk+'|'+L;max[k]=(max[k]||0)+1;const m=meta(mk);m.cseq=Object.assign({},m.cseq||{},{[L]:max[k]});return L+pad(max[k])};
   const need=(x,f,on)=>x&&x.modul&&on&&!x[f];
@@ -37,8 +39,10 @@
   (S.ind||[]).forEach(x=>{if(need(x,'cc',true)){x.cc=next(x.modul,'I');changed=true}});
   (S.sh||[]).forEach(x=>{
    if(need(x,'cc',true)){x.cc=next(x.modul,'S');changed=true}
-   if(need(x,'ck',x.kom)){x.ck=next(x.modul,'K');changed=true}
-   if(need(x,'cp',x.pel)){x.cp=next(x.modul,'P');changed=true}
+  });
+  KG.forEach(x=>{
+   if(need(x,'ck',x.t==='K')){x.ck=next(x.modul,'K');changed=true}
+   if(need(x,'cp',x.t==='P')){x.cp=next(x.modul,'P');changed=true}
   });
   riskKeys().forEach(([mk,key])=>{if(!mk)return;const m=meta(mk);if(m.rc&&m.rc[key])return;const c=next(mk,'R');m.rc=Object.assign({},m.rc||{},{[key]:c});changed=true});
   return changed;

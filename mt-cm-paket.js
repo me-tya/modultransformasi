@@ -9,7 +9,7 @@ const ic=t=>(typeof IC==='function'?IC(t):'');
 const P=()=>(S.pantau=S.pantau||[]);
 const meta=mk=>(S.modMeta[mk]=S.modMeta[mk]||{});
 const ambOf=mk=>{const v=+(meta(mk).ambImpl);return v>0&&v<=100?v:75};
-const shOf=id=>S.sh.find(x=>x.id===id);
+const shOf=id=>(typeof kgById==='function'&&kgById(id))||S.sh.find(x=>x.id===id);
 const rows=mk=>implRows(s=>s.modul===mk);
 function chk(ok,t,v){return {ok:!!ok,t,v:v||''}}
 

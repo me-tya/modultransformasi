@@ -20,7 +20,7 @@
 <script src="vendor/xlsx-0.20.3.full.min.js"></script>
 <script src="vendor/jszip.min.js"></script>
 <script src="wbs-cap-2026-reference.js"></script>
-<link rel="stylesheet" href="mt-cm-codes.css?v=20261126-cc3"><script src="mt-cm-codes.js?v=20261126-cc5"></script>
+<link rel="stylesheet" href="mt-cm-codes.css?v=20261126-cc3"><script src="mt-cm-codes.js?v=20261209-kg1"></script>
 <script src="cheatsheet-referensi.js?v=20261126-css1"></script>
 <style>
 /* Atribut hidden selalu menyembunyikan, walau elemen punya display:flex/grid dari CSS lain (dipakai pencarian Profil Pegawai, form profil, dll.). */
@@ -3160,6 +3160,10 @@ table.matrix-table td.matrix-cell{font-weight:700;color:#12275A}table.matrix-tab
 .kd-pihak{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .kd-pihak li{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid #EEF2F8;border-radius:9px;background:#FAFCFF}
 .kd-pihak li>div{display:flex;flex-direction:column;flex:1;min-width:0}.kd-pihak li b{font-size:13px}
+.kg-sas{display:flex;flex-wrap:wrap;gap:4px}
+.kg-p{display:inline-block;font-size:11.5px;font-weight:600;color:var(--navy);background:#EEF3FB;border:1px solid #DCE6F3;border-radius:20px;padding:1px 8px;margin:1px 2px 1px 0;white-space:nowrap}
+.kg-p.more{background:#fff;color:var(--ink-3)}
+.kg-orphan{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 8px}
 .kd-mod{font-size:11px;color:var(--ink-3);background:#EEF2F8;border-radius:20px;padding:2px 8px;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
 .kd-wbs{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
 .wd-hero .tg.kd-grp{background:rgba(253,185,19,.16);border-color:rgba(253,185,19,.5);color:#FFE7A3}
@@ -4001,7 +4005,7 @@ function upgradeEvalRecords(){
   S.projectEval.length=0;
  }
 }
-function render(){try{if(typeof actStampAll==='function')actStampAll()}catch(e){}try{if(window.MTCC&&MTCC.ensure())setTimeout(save,0)}catch(e){console.warn('Kode CM',e)}if(ME&&ME.role==='SA'&&S.akses&&!S.akses.KETUA){S.akses.KETUA={scope:'Semua',f:Object.fromEntries(FEAT.map(([k])=>[k,k==='cr'?'R':k==='crok'?'RU':'-']))};setTimeout(save,0)}try{upgradeEvalRecords()}catch(e){}try{ensureBkFlow()}catch(e){}try{kwMigrate()}catch(e){}
+function render(){try{if(typeof actStampAll==='function')actStampAll()}catch(e){}try{if(typeof kgMigrate==='function'&&ME&&kgMigrate())setTimeout(save,0)}catch(e){console.warn('Migrasi kegiatan',e)}try{if(window.MTCC&&MTCC.ensure())setTimeout(save,0)}catch(e){console.warn('Kode CM',e)}if(ME&&ME.role==='SA'&&S.akses&&!S.akses.KETUA){S.akses.KETUA={scope:'Semua',f:Object.fromEntries(FEAT.map(([k])=>[k,k==='cr'?'R':k==='crok'?'RU':'-']))};setTimeout(save,0)}try{upgradeEvalRecords()}catch(e){}try{ensureBkFlow()}catch(e){}try{kwMigrate()}catch(e){}
  if(!ME){renderLogin();return}
  ensureCh();ensureNar();
  const mm=VIEW.match(/^modul-(.+)-t-(\w+)$/);
@@ -4171,7 +4175,7 @@ function onChange(el){const k=el.dataset.on,v=el.value;if(k==='impwbs')return;
  else if(k==='lvn')S.ui.lvn=+v;
  else if(k==='adpst'){S.modMeta[el.dataset.m]=S.modMeta[el.dataset.m]||{};S.modMeta[el.dataset.m].adp=v;log('Status ADP',el.dataset.m+' → '+v);adpAutoBukti(el.dataset.m)}
  else if(k==='impst'){const im=S.impl[el.dataset.k];im.status=v;if(v==='Terlaksana'&&!im.tgl)im.tgl=TODAY;log('Status implementasi',v)}
- else if(k==='shchk'){const s=S.sh.find(x=>x.id===el.dataset.i);if(window.MTRV&&MTRV.guardToggle(s,el.dataset.f,el.checked,el))return;s[el.dataset.f]=el.checked;const tab=el.dataset.f==='kom'?'Komunikasi':'Pelatihan';log('Stakeholder → '+tab,s.rin+': '+(el.checked?'dicentang':'dilepas'));toast(el.checked?`${s.rin} diduplikasi ke tab ${tab}.`:`${s.rin} dikeluarkan dari tab ${tab}.`)}
+ else if(k==='shchk'){const s=S.sh.find(x=>x.id===el.dataset.i);if(window.MTRV&&MTRV.guardToggle(s,el.dataset.f,el.checked,el))return;s[el.dataset.f]=el.checked;if(!el.checked)kgDropSas(s.id,el.dataset.f==='kom'?'K':'P');const tab=el.dataset.f==='kom'?'Komunikasi':'Pelatihan';log('Stakeholder → '+tab,s.rin+': '+(el.checked?'dicentang':'dilepas'));toast(el.checked?`${s.rin} diduplikasi ke tab ${tab}.`:`${s.rin} dikeluarkan dari tab ${tab}.`)}
  else if(k==='akses'){S.akses[el.dataset.r].f[el.dataset.f]=v;log('Ubah hak akses',`${roleN(el.dataset.r)} · ${el.dataset.f} → ${v}`)}
  else if(k==='scope'){S.akses[el.dataset.r].scope=v;log('Ubah cakupan',`${roleN(el.dataset.r)} → ${v}`)}
  else if(k==='cfg'){S.cfg[el.dataset.c]=el.type==='checkbox'?el.checked:+v;log('Aturan sinkron',el.dataset.c+' → '+(el.type==='checkbox'?el.checked:v))}
@@ -11222,8 +11226,31 @@ ACT.usultolak=el=>{const u=S.usul.find(x=>x.id===el.dataset.i);modal('Tolak usul
 
 /* ======================== CMO ======================== */
 const modCol=f=>({k:'modul',l:'Modul',t:'sel',o:()=>wMods(f,'C').filter(cmoMatch).map(m=>[m.kode,`${m.kode} · ${m.nama}`]),req:true,def:()=>S.ui.mod||'',r:r=>`<a href="#modul-${r.modul}-t-siklus" class="code">${esc(r.modul)}</a><span class="sm">${esc(short(modLabel(r.modul),40))}</span>${modOf(r.modul)&&relChip(modOf(r.modul))?`<span class="sm">${relChip(modOf(r.modul))}</span>`:''}`,x:r=>r.modul});
-function implRows(mf){const out=[];S.sh.filter(mf).forEach(s=>{[['K',s.kom,'Komunikasi'],['P',s.pel,'Pelatihan']].forEach(([t,on,jn])=>{if(!on)return;const key=s.id+'-'+t;if(!S.impl[key])S.impl[key]={status:'Belum dijadwalkan',tgl:'',hadir:'',bukti:'',cat:'',dev:'',sebab:'',rtl:'',tglBaru:'',picRtl:''};
- const im=S.impl[key];const cc=t==='K'?s.ck:s.cp;out.push(Object.assign({},im,{id:key,sid:s.id,modul:s.modul,cc,ccT:t,scc:s.cc||'',shKode:s.cc?MTCC.full(s.modul,s.cc):'',planKode:cc?MTCC.full(s.modul,cc):'',kode:cc?MTCC.full(s.modul,cc)+(MTCC.started(im.status)?'-1':''):'',jenis:jn,sh:s.rin,unit:s.unit,keg:t==='K'?(s.k_keg||'—'):(s.p_prog||'—'),cara:t==='K'?(s.k_kanal||''):(s.p_met||''),rencana:t==='K'?s.k_waktu:s.p_waktu,pic:t==='K'?s.k_pic:s.p_uic}))})});return out}
+/* 261209: Rencana komunikasi & pelatihan berjangkar KEGIATAN. Satu kegiatan = satu baris, disimpan di S.impl
+   (kunci = id kegiatan; kegiatan hasil migrasi memakai kunci lama "<idStakeholder>-K/P" agar status, evaluasi Monev,
+   dan revisi tetap tersambung). Sasaran/peserta dipilih dari stakeholder yang dicentang Kom./Pel. (satu modul). */
+const KG_BLANK={status:'Belum dijadwalkan',tgl:'',hadir:'',bukti:'',cat:'',dev:'',sebab:'',rtl:'',tglBaru:'',picRtl:''};
+function kgList(t){const o=[];Object.entries(S.impl||{}).forEach(([k,v])=>{if(v&&v.kg&&(!t||v.t===t)){if(v.id!==k)v.id=k;o.push(v)}});return o}
+const kgById=id=>{const v=S.impl&&S.impl[id];return v&&v.kg?v:null};
+const kgSas=x=>(x&&x.sas||[]).map(id=>S.sh.find(s=>s.id===id)).filter(Boolean);
+function kgDropSas(sid,t){kgList(t).forEach(x=>{if((x.sas||[]).includes(sid))x.sas=x.sas.filter(i=>i!==sid)})}
+/* Migrasi sekali per stakeholder: isian rencana lama (per stakeholder) → kegiatan. Baris dengan nama kegiatan,
+   waktu, dan kanal/metode yang sama dalam satu modul digabung menjadi satu kegiatan dengan beberapa sasaran. */
+function kgMigrate(){let ch=false;S.impl=S.impl||{};
+ [['K','kom','k_','k_keg','k_kanal'],['P','pel','p_','p_prog','p_met']].forEach(([t,f,pre,nm,cara])=>{const made={};
+  kgList(t).forEach(x=>{const sig=x.modul+'|'+String(x[nm]||'').trim().toLowerCase()+'|'+(x[pre+'waktu']||'')+'|'+(x[cara]||'');if(String(x[nm]||'').trim()&&!made[sig])made[sig]=x});
+  (S.sh||[]).forEach(sh=>{if(!sh||!sh[f]||sh['kg'+t])return;try{if(!can('rencana','U',sh.modul))return}catch(e){return}
+   const keys=Object.keys(sh).filter(k=>k.startsWith(pre)&&sh[k]!==''&&sh[k]!=null);
+   sh['kg'+t]=1;ch=true;if(!keys.length)return;
+   const key=sh.id+'-'+t,nmv=String(sh[nm]||'').trim(),sig=sh.modul+'|'+nmv.toLowerCase()+'|'+(sh[pre+'waktu']||'')+'|'+(sh[cara]||'');
+   if(nmv&&made[sig]){const g=made[sig];if(!(g.sas||[]).includes(sh.id))g.sas=(g.sas||[]).concat(sh.id);if(S.impl[key]&&!S.impl[key].kg)delete S.impl[key];return}
+   const im=Object.assign({},KG_BLANK,S.impl[key]&&!S.impl[key].kg?S.impl[key]:{});keys.forEach(k=>{im[k]=sh[k]});
+   const cf=t==='K'?'ck':'cp';if(sh[cf]){im[cf]=sh[cf];delete sh[cf]}
+   Object.assign(im,{kg:1,t,id:key,modul:sh.modul,sas:[sh.id]});S.impl[key]=im;if(nmv)made[sig]=im});
+ });return ch}
+function implRows(mf){const out=[];kgList().filter(x=>{try{return mf(x)}catch(e){return false}}).forEach(x=>{const t=x.t,key=x.id;if(!x.status)Object.keys(KG_BLANK).forEach(k=>{if(x[k]==null)x[k]=KG_BLANK[k]});
+ const sas=kgSas(x),cc=t==='K'?x.ck:x.cp;
+ out.push(Object.assign({},x,{id:key,sid:key,modul:x.modul,cc,ccT:t,scc:'',shKode:'',planKode:cc?MTCC.full(x.modul,cc):'',kode:cc?MTCC.full(x.modul,cc)+(MTCC.started(x.status)?'-1':''):'',jenis:t==='K'?'Komunikasi':'Pelatihan',sh:sas.map(z=>z.rin).join(', ')||'—',unit:[...new Set(sas.map(z=>z.unit).filter(Boolean))].join(', '),keg:t==='K'?(x.k_keg||'—'):(x.p_prog||'—'),cara:t==='K'?(x.k_kanal||''):(x.p_met||''),rencana:t==='K'?x.k_waktu:x.p_waktu,pic:t==='K'?x.k_pic:x.p_uic}))});return out}
 function capOf(i){const r=num(i.real),t=num(i.tg);if(r==null||t==null||t===0)return null;return Math.min(100,i.arah==='↓'?(r===0?100:t/r*100):r/t*100)}
 const capSt=c=>c==null?'Belum diukur':c>=100?'Tercapai':c>=80?'Mendekati':'Di bawah target';
 function idxMod(mk){const is=S.ind.filter(i=>i.modul===mk);let w=0,s=0;is.forEach(i=>{const c=capOf(i);if(c!=null){w+=+i.bobot||0;s+=c*(+i.bobot||0)}});return w?s/w:null}
@@ -11330,48 +11357,23 @@ function tblRowDetail(id,rid,codeHtml){const o=T[id];if(!o)return false;let row=
  modal(`${codeHtml||''} Rincian ${esc(o.ent||'data')}`,body,canE?'✎ Ubah':null,canE?()=>{setTimeout(()=>formModal(id,row),0)}:null,{cancel:'Tutup',size:'wide'});return true}
 window.tblRowDetail=tblRowDetail;
 document.addEventListener('input',e=>{const q=e.target.closest&&e.target.closest('input.multi-q');if(!q)return;const box=document.getElementById(q.dataset.mq);if(!box)return;const t=q.value.toLowerCase().trim();box.querySelectorAll('label').forEach(l=>{const tx=(l.dataset.s||l.textContent).toLowerCase();l.style.display=!t||tx.includes(t)||l.querySelector('input:checked')?'':'none'});box.querySelectorAll('.mg-h').forEach(h=>{let n=h.nextElementSibling,any=false;while(n&&!n.classList.contains('mg-h')){if(n.style.display!=='none')any=true;n=n.nextElementSibling}h.style.display=any?'':'none'})});
-/* 261209: Rencana komunikasi — rincian berdesain kartu + kegiatan bersama lintas stakeholder/unit.
-   Kegiatan bersama: isi "Pihak terlibat" di satu baris (mis. dicatat Pusmantap); baris stakeholder lain yang dipilih
-   (mis. DSP DJA, Pusilki) otomatis ikut tercentang Komunikasi dengan isian kegiatan yang sama, dan tetap sinkron
-   setiap kali salah satu baris diubah. */
-const KOM_F=['k_info','k_katKom','k_kanal','k_frek','k_keg','k_out','k_waktu','k_pic','k_met','k_dur','k_lok'];
-function komShare(row){try{
- const sel=[...new Set((row.k_pihak||[]).filter(id=>id&&id!==row.id&&S.sh.some(x=>x.id===id)))];
- const g=row.k_grp||'';
- const old=g?S.sh.filter(x=>x.k_grp===g&&x!==row):[];
- if(!sel.length){if(g){old.forEach(x=>{x.k_pihak=(x.k_pihak||[]).filter(i=>i!==row.id);if(!x.k_pihak.length)delete x.k_grp});delete row.k_grp;log('Kegiatan komunikasi bersama',(row.rin||'')+' dilepas dari kegiatan bersama')}row.k_pihak=[];return}
- const gid=g||('KG-'+uid());
- const members=[row,...sel.map(id=>S.sh.find(x=>x.id===id))];const ids=members.map(x=>x.id);
- old.forEach(x=>{if(!ids.includes(x.id)){delete x.k_grp;x.k_pihak=[]}});
- const host=row.k_host&&ids.includes(row.k_host)?row.k_host:row.id;
- members.forEach(x=>{if(x!==row){KOM_F.forEach(k=>{x[k]=row[k]});if(!x.kom)x.kom=true}x.k_grp=gid;x.k_pihak=ids.filter(i=>i!==x.id);x.k_host=host});
- log('Kegiatan komunikasi bersama',(row.k_keg||'Kegiatan')+' → '+members.length+' pihak ('+members.map(x=>x.rin).join(', ')+')');
-}catch(e){console.error('komShare',e)}}
-/* Label pihak: stakeholder — unit (nama modul). Kode modul tidak ditampilkan agar tidak terbaca sebagai kode WBS. */
+/* 261209: Rincian kegiatan komunikasi (kartu). */
 const komModNm=k=>{try{const m=modOf(k);return m?(m.nama||k):k}catch(e){return k}};
-const komPihakOpts=()=>S.sh.slice().sort((a,b)=>komModNm(a.modul).localeCompare(komModNm(b.modul))||String(a.rin||'').localeCompare(String(b.rin||''))).map(x=>[x.id,`${x.rin} ${x.unit||''} ${komModNm(x.modul)}`,{g:komModNm(x.modul),h:`<b>${esc(x.rin||'—')}</b>${x.unit&&x.unit!==x.rin?`<small>${esc(x.unit)}</small>`:''}`}]);
-function komPihakOf(s){return (s.k_pihak||[]).map(id=>S.sh.find(x=>x.id===id)).filter(Boolean)}
 function komDetail(s,codeHtml){const o=T.kom;const canE=!!(o&&o.edit&&o.canEdit&&o.canEdit(s));
  const kat=s.k_katKom,katC=kat==='Must Have'?'c-bad':kat==='Important to Have'?'c-warn':'c-gray';
- const pihak=komPihakOf(s),host=s.k_host&&S.sh.find(x=>x.id===s.k_host);
- const w=window.MTCC&&MTCC.wbsFor(s.modul,'K');
+ const sas=kgSas(s);const w=window.MTCC&&MTCC.wbsFor(s.modul,'K');
  const dl=rows=>`<dl class="kd-dl">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b||'<span class="s">—</span>'}</dd>`).join('')}</dl>`;
  const monOk=s.k_mfok&&s.k_mik&&s.k_mtgt!==undefined&&s.k_mtgt!=='';
- const body=`<div class="wd-hero"><div class="wtop"><span class="tg y code" title="Buka detail WBS ${esc(s.modul)}">${esc(s.modul)}</span>${s.k_kanal?`<span class="tg">${esc(s.k_kanal)}</span>`:''}${kat?`<span class="tg">${esc(kat)}</span>`:''}${pihak.length?`<span class="tg kd-grp">👥 Kegiatan bersama · ${pihak.length+1} pihak</span>`:''}</div>
- <h4>${esc(s.k_keg||'Kegiatan belum diisi')}</h4>${s.k_out?`<div class="s" style="color:#AFC6E8;margin-top:-6px">Output: ${esc(s.k_out)}</div>`:''}
+ const body=`<div class="wd-hero"><div class="wtop"><span class="tg y code" title="Buka detail WBS ${esc(s.modul)}">${esc(s.modul)}</span>${s.k_kanal?`<span class="tg">${esc(s.k_kanal)}</span>`:''}${kat?`<span class="tg">${esc(kat)}</span>`:''}<span class="tg kd-grp">👥 ${sas.length} sasaran</span></div>
+ <h4>${esc(s.k_keg||'Kegiatan belum diisi')}</h4><div class="s" style="color:#AFC6E8;margin-top:-6px">${esc(komModNm(s.modul))}${s.k_out?' · Output: '+esc(s.k_out):''}</div>
  <div class="wd-kp"><div><small>Waktu</small><b>${esc(s.k_waktu||'—')}</b><i>${esc([s.k_met,s.k_dur].filter(Boolean).join(' · '))}</i></div><div><small>Lokasi</small><b style="font-size:13px">${esc(s.k_lok||'—')}</b></div><div><small>Frekuensi</small><b>${s.k_frek?esc(s.k_frek)+'×':'—'}</b></div><div><small>UIC / PIC</small><b style="font-size:13px">${esc(s.k_pic||'—')}</b></div></div></div>
  <div class="av-g2">
-  <div class="wc c1"><div class="wh"><i>${ICO.p}</i><b>Sasaran komunikasi</b></div><div class="wb">
-   <div class="kd-sh"><div><b>${esc(s.rin||'—')}</b><span class="s">${esc(s.unit||'')}</span></div>${segChip(segES(s.ex,s.su))}</div>
-   <div><div class="lb">Informasi yang dibutuhkan</div><p class="kd-p">${esc(s.k_info||'—')}</p></div>
-   <div class="kd-codes">${window.MTCC?MTCC.chip(s.modul,s.ck)+(s.cc?MTCC.chip(s.modul,s.cc):''):''}${kat?`<span class="chip ${katC}">${esc(kat)}</span>`:''}</div></div></div>
-  <div class="wc c2"><div class="wh"><i>${ICO.t}</i><b>Pihak terlibat</b>${pihak.length?`<span class="r s" style="margin-left:auto">${pihak.length+1} pihak</span>`:''}</div><div class="wb">
-   ${pihak.length?`<ul class="kd-pihak">${[s,...pihak].map(x=>`<li><div><b>${esc(x.rin)}</b>${x.unit&&x.unit!==x.rin?`<span class="s">${esc(x.unit)}</span>`:''}</div><span class="kd-mod">${esc(komModNm(x.modul))}</span>${x===s?'<span class="chip c-info">baris ini</span>':''}${host===x?'<span class="chip c-gold">pencatat</span>':''}</li>`).join('')}</ul><p class="s" style="margin:0">Isian kegiatan sama di semua pihak dan tersinkron saat salah satu diubah.</p>`
-   :`<p class="s" style="margin:0">Kegiatan hanya untuk stakeholder ini.${canE?' Bila rapat/kegiatan melibatkan unit lain (mis. Pusmantap, DSP DJA, Pusilki), klik <b>Ubah</b> lalu pilih <b>Pihak terlibat</b>; rencana komunikasi mereka otomatis bertambah.':''}</p>`}</div></div></div>
+  <div class="wc c1"><div class="wh"><i>${ICO.t}</i><b>Pesan / informasi</b></div><div class="wb"><p class="kd-p">${esc(s.k_info||'—')}</p><div class="kd-codes">${window.MTCC?MTCC.chip(s.modul,s.ck):''}${kat?`<span class="chip ${katC}">${esc(kat)}</span>`:''}</div></div></div>
+  <div class="wc c2"><div class="wh"><i>${ICO.p}</i><b>Sasaran stakeholder</b><span class="r s" style="margin-left:auto">${sas.length}</span></div><div class="wb">${sas.length?`<ul class="kd-pihak">${sas.map(x=>`<li><div><b>${esc(x.rin)}</b>${x.unit&&x.unit!==x.rin?`<span class="s">${esc(x.unit)}</span>`:''}</div>${segChip(segES(x.ex,x.su))}</li>`).join('')}</ul>`:'<p class="s" style="margin:0">Belum ada sasaran. Klik <b>Ubah</b> lalu pilih stakeholder.</p>'}</div></div></div>
  <div class="av-g2">
   <div class="wc c3"><div class="wh"><i>${ICO.c}</i><b>Rancangan Monev</b><span style="margin-left:auto">${monOk?'<span class="chip c-ok">Lengkap</span>':'<span class="chip c-gray">Belum</span>'}</span></div><div class="wb">${dl([['Fokus (ADKAR)',esc(s.k_mfok||'')],['Metode',esc(s.k_mmet||'')],['Sumber data',esc(s.k_msum||'')],['Indikator',esc(s.k_mik||'')],['Target',s.k_mtgt!==undefined&&s.k_mtgt!==''?esc(s.k_mtgt)+'%':'']])}</div></div>
   <div class="wc c1"><div class="wh"><i>${ICO.t}</i><b>Item WBS</b></div><div class="wb">${w?`<div class="kd-wbs"><span class="code">${esc(w.k)}</span><span>${esc(window.MTCC?MTCC.wbsText(s.modul,'K').replace(w.k+' · ',''):'')}</span></div><p class="s" style="margin:0">Klik kode untuk membuka detail WBS.</p>`:'<span class="cc-nowbs">⚠ belum ada item WBS tahap ini</span>'}</div></div></div>`;
- modal(`${codeHtml||''} Rincian rencana komunikasi`,body,canE?'✎ Ubah':null,canE?()=>{setTimeout(()=>formModal('kom',s),0)}:null,{cancel:'Tutup',size:'wide'});return true}
+ modal(`${codeHtml||''} Rincian kegiatan komunikasi`,body,canE?'✎ Ubah':null,canE?()=>{setTimeout(()=>formModal('kom',s),0)}:null,{cancel:'Tutup',size:'wide'});return true}
 
 /* Kode WBS di mana pun (span.code) bisa diklik untuk membuka detail item WBS. Kode sub modul (mis. CORE-95.1) membuka item induknya. */
 function codeWbs(el){if(!el)return null;const a=el.closest('a[href]');if(a&&(a!==el||!String(a.getAttribute('href')).startsWith('#modul-'+(el.textContent||'').trim()+'-t-')))return null;if(el.closest('button,[data-tp],input,select,textarea,label'))return null;const da=el.closest('[data-act]');if(da&&da.tagName!=='TR'&&da.tagName!=='TD')return null;const t=(el.textContent||'').trim();if(!t||t.length>40||/\s/.test(t))return null;let w=null;try{w=wbsBy(t);if(!w){const m=t.match(/^(.+)\.\d+$/);if(m)w=wbsBy(m[1])}}catch(e){}return w&&w.k?w:null}
@@ -11439,20 +11441,34 @@ function tRencana(ms,mf,mk){const sub=S.ui.sub.rencana||'sh';let out=`<div class
     {k:'rin',l:'Rincian stakeholder',req:true,w:1,r:s=>`<b>${esc(s.rin)}</b><span class="sm"><span class="chip c-gray">${esc(s.unit||'—')}</span> ${esc(s.kat||'')} · ${esc(s.kel||'')}</span>`+(s.refKey||s.projectStakeId?`<span class="cmsrc ${s.refSrc==='ps'?'ps':'pm'}">↳ dari ${s.refSrc==='ps'?'Project Selection':'PM'}</span>`:'')+((u=>u&&can('rencana','U',s.modul)?`<span class="cmupd">⟳ <span><b>Ada pembaruan di proyek.</b></span><button type="button" class="btn sm" data-act="cmrefupd" data-i="${s.id}" data-v="ok">Perbarui</button><button type="button" class="btn sm" data-act="cmrefupd" data-i="${s.id}" data-v="no">Abaikan</button></span>`:'')(refShUpd(s)))},{k:'unit',l:'Nama unit',tbl:false,hint:'mis. BaTii (Puspensi), DJA (Dit. SP)'},{k:'peran',l:'Peran dalam perubahan',t:'sel',o:PERAN,r:s=>`${esc(s.peran)}<span class="sm">${esc(s.jml||'')} orang/unit</span>`},{k:'jml',l:'Jumlah',tbl:false},
     {k:'ex',l:'Experience',t:'sel',tbl:false,o:['High','Low'],hint:'Pengalaman/keterlibatan stakeholder dengan perubahan'},{k:'ketEx',l:'Keterangan experience',t:'ta',tbl:false},{k:'su',l:'Support',t:'sel',tbl:false,o:['High','Low'],hint:'Tingkat dukungan terhadap perubahan'},{k:'ketSu',l:'Keterangan support',t:'ta',tbl:false},
     {k:'_seg',l:'Segmen',frm:false,r:s=>s.ex&&s.su?`${segChip(segES(s.ex,s.su))}<span class="sm">Exp ${s.ex} · Sup ${s.su}</span>`:'<span class="cmneed">✎ belum dinilai</span>',x:s=>s.ex&&s.su?segES(s.ex,s.su):'Belum dinilai'},{k:'strat',l:'Rencana strategi',t:'ta',w:1},
-    {k:'kom',l:'Kom.',xl:'Libatkan di Komunikasi (Kom.)',hint:'Ya = stakeholder ini dilibatkan dalam komunikasi; otomatis masuk tab Komunikasi untuk disusun rencana komunikasinya (pesan, kanal, jadwal, PIC).',t:'chk',cl:'Libatkan di Komunikasi — salin ke tab Komunikasi',r:s=>`<input type="checkbox" aria-label="Komunikasi" data-on="shchk" data-f="kom" data-i="${s.id}" ${s.kom?'checked':''} ${can('rencana','U',s.modul)?'':'disabled'}>`,x:s=>s.kom?'Ya':''},
-    {k:'pel',l:'Pel.',xl:'Libatkan di Pelatihan (Pel.)',hint:'Ya = stakeholder ini perlu pelatihan; otomatis masuk tab Pelatihan untuk disusun rencana pelatihannya (TNA, metode, jadwal).',t:'chk',cl:'Libatkan di Pelatihan — salin ke tab Pelatihan',r:s=>`<input type="checkbox" aria-label="Pelatihan" data-on="shchk" data-f="pel" data-i="${s.id}" ${s.pel?'checked':''} ${can('rencana','U',s.modul)?'':'disabled'}>`,x:s=>s.pel?'Ya':''}]}));
+    {k:'kom',l:'Kom.',xl:'Libatkan di Komunikasi (Kom.)',hint:'Ya = stakeholder ini masuk daftar sasaran di tab Komunikasi; pilih saat menyusun kegiatan komunikasi (satu kegiatan bisa menyasar beberapa stakeholder).',t:'chk',cl:'Libatkan di Komunikasi — salin ke tab Komunikasi',r:s=>`<input type="checkbox" aria-label="Komunikasi" data-on="shchk" data-f="kom" data-i="${s.id}" ${s.kom?'checked':''} ${can('rencana','U',s.modul)?'':'disabled'}>`,x:s=>s.kom?'Ya':''},
+    {k:'pel',l:'Pel.',xl:'Libatkan di Pelatihan (Pel.)',hint:'Ya = stakeholder ini masuk daftar peserta di tab Pelatihan; pilih saat menyusun program pelatihan (TNA, metode, jadwal).',t:'chk',cl:'Libatkan di Pelatihan — salin ke tab Pelatihan',r:s=>`<input type="checkbox" aria-label="Pelatihan" data-on="shchk" data-f="pel" data-i="${s.id}" ${s.pel?'checked':''} ${can('rencana','U',s.modul)?'':'disabled'}>`,x:s=>s.pel?'Ya':''}]}));
  }else if(sub==='esm'){const rows=S.sh.filter(mf).filter(s=>s.ex&&s.su);const by=n=>rows.filter(s=>segES(s.ex,s.su)===n);
   const q=n=>{const Q_=ESQ[n];const list=by(n);return `<div class="qd ${Q_.c}"><h4>${n} <span>${list.length}</span></h4><p>${Q_.tip}</p><div class="ps">${list.slice(0,40).map(s=>`<button data-act="shopen" data-i="${s.id}" data-hlt="${esc([s.rin,s.unit,s.peran,s.modul,s.cc?s.modul+'.'+s.cc:''].join(' '))}" title="${esc(s.rin)} · ${esc(s.unit)} · ${esc(s.peran)}">${esc(short(s.rin,26))}${mk?'':` · ${esc(s.modul)}`}</button>`).join('')}${list.length>40?`<span>+${list.length-40}</span>`:''}</div></div>`};
   out+=(window.MV_HL?MV_HL('hl-esm','Cari & sorot stakeholder (nama, unit, peran, kode S)…'):'')+`<div class="g21" id="hl-esm"><div class="card"><div class="pad"><div class="esm"><div></div><div class="ttl"><em>Stakeholders</em><span>Evaluation</span><em>Matrix</em></div><div class="ya"><small>High</small><span>EXPERIENCE</span><small>Low</small></div>${q('Critics')}${q('Champions')}${q('Skeptics')}${q('Advocates')}<div></div><div class="xa"><small>Low</small>SUPPORT<small>High</small></div></div></div></div>
   <div class="card"><div class="ch"><h3>Ringkasan & tindak lanjut</h3></div><div class="pad" style="display:flex;flex-direction:column;gap:10px">${['Champions','Advocates','Critics','Skeptics'].map(n=>`<div style="display:flex;gap:8px;align-items:flex-start">${segChip(n)}<div style="flex:1;font-size:12px">${ESQ[n].tip}<div class="s">Experience ${ESQ[n].ex} · Support ${ESQ[n].su}</div></div><b>${by(n).length}</b></div>`).join('')}
   <div class="note i"><span>Posisi dihitung otomatis dari kolom Experience dan Support di tab Stakeholder. Klik nama untuk memperbarui.</span></div></div></div></div>`;
- }else if(sub==='kom'||sub==='pel'){const K=sub==='kom';const shCols=[...(mk?[]:[{k:'modul',l:'Modul',frm:false,r:s=>`<span class="code">${esc(s.modul)}</span>`}]),{k:'rin',l:'Stakeholder',ro:true,r:s=>`<b>${esc(s.rin)}</b><span class="sm">${esc(s.unit)}</span><span class="sm">${segChip(segES(s.ex,s.su))}</span>`},{k:'_sg',l:'Segmen',frm:false,tbl:false,x:s=>segES(s.ex,s.su)}];
-  const cK=[{k:'k_info',l:'Jenis informasi yang dibutuhkan',t:'ta',w:1},{k:'k_katKom',l:'Kategori komunikasi',t:'sel',tbl:false,o:['','Must Have','Important to Have','Nice to Have']},{k:'k_kanal',l:'Kanal & kategori',t:'sel',o:['',...KANAL],r:s=>`${s.k_kanal?`<span class="chip c-pur">${s.k_kanal}</span>`:'—'}${s.k_katKom?`<span class="sm"><span class="chip ${s.k_katKom==='Must Have'?'c-bad':s.k_katKom==='Important to Have'?'c-warn':'c-gray'}">${s.k_katKom}</span></span>`:''}${s.k_frek?`<span class="sm">${esc(s.k_frek)}× </span>`:''}`},{k:'k_frek',l:'Frekuensi',tbl:false},{k:'k_keg',l:'Kegiatan',w:1,r:s=>`<b>${esc(s.k_keg||'—')}</b>${s.k_out?`<span class="sm">Output: ${esc(s.k_out)}</span>`:''}${K&&(s.k_pihak||[]).length?`<span class="sm"><span class="chip c-info" title="${esc(komPihakOf(s).map(x=>x.rin+(x.unit?' — '+x.unit:'')).join('\n'))}">👥 Bersama ${(s.k_pihak||[]).length+1} pihak</span></span>`:''}`},{k:'k_out',l:'Output',tbl:false},{k:'k_waktu',l:'Pelaksanaan',t:'month',r:s=>`${esc(s.k_waktu||'—')}<span class="sm">${esc([s.k_met,s.k_dur].filter(Boolean).join(' · '))}</span>${s.k_lok?`<span class="sm">${esc(s.k_lok)}</span>`:''}`},{k:'k_pic',l:'UIC/PIC'},{k:'k_met',l:'Metode',t:'sel',tbl:false,o:['','Luring','Daring','Hybrid','Online','Fisik']},{k:'k_dur',l:'Durasi',tbl:false},{k:'k_lok',l:'Lokasi',tbl:false},{k:'k_pihak',l:'Pihak terlibat (kegiatan bersama)',t:'multi',search:true,tbl:false,o:row=>komPihakOpts().filter(x=>!row||x[0]!==row.id),hint:'Centang stakeholder lain yang ikut kegiatan ini (dikelompokkan per modul). Rencana komunikasi mereka otomatis bertambah dengan isian yang sama.'},...(window.MTMV?MTMV.rancCols(true):[])];
-  const cP=[{k:'p_now',l:'Kompetensi saat ini',t:'ta',tbl:false},{k:'p_need',l:'Kompetensi dibutuhkan',t:'ta',w:1,r:s=>`<b>${esc(s.p_need||'—')}</b>${s.p_now?`<span class="sm">Saat ini: ${esc(s.p_now)}</span>`:''}${s.p_gap?`<span class="sm">Gap: ${esc(s.p_gap)}</span>`:''}`},{k:'p_gap',l:'Gap',tbl:false},{k:'p_prog',l:'Program pelatihan',w:1,r:s=>`<b>${esc(s.p_prog||'—')}</b>${s.p_tuj?`<span class="sm">${esc(s.p_tuj)}</span>`:''}`},{k:'p_tuj',l:'Tujuan pelatihan',t:'ta',tbl:false},{k:'p_butuh',l:'Kebutuhan pendukung',tbl:false},{k:'p_met',l:'Metode',tbl:false},{k:'p_waktu',l:'Pelaksanaan',t:'month',r:s=>`${esc(s.p_waktu||'—')}<span class="sm">${esc(s.p_met||'')}</span>${s.p_butuh?`<span class="sm">${esc(s.p_butuh)}</span>`:''}`},{k:'p_uic',l:'UIC'},{k:'p_ind',l:'Indikator keberhasilan pelatihan',t:'ta',tbl:false,info:'Kolom AF KK CM. Menjadi indikator Monev bila indikator Monev dikosongkan.'},...(window.MTMV?MTMV.rancCols(false):[])];
-  out+=tbl(sub,{ent:K?'rencana komunikasi':'rencana pelatihan',title:K?'Rencana Komunikasi':'Rencana Pelatihan (TNA)',edit:true,wide:true,editTitle:K?'Ubah rencana komunikasi':'Ubah rencana pelatihan',validate:(d,row)=>window.MTRV?MTRV.validate(K,d,row):true,onSave:row=>{if(window.MTRV)MTRV.onSave(K,row);if(K)komShare(row)},tools:mk&&window.MTRV?MTRV.tools(mk):'',list:()=>S.sh,rows:()=>S.sh.filter(s=>mf(s)&&(K?s.kom:s.pel)),canEdit:s=>can('rencana','U',s.modul),label:s=>s.rin,
-   notice:`<div class="note i" style="margin:10px 12px 0"><span>Daftar ini terduplikasi dari stakeholder yang dicentang <b>${K?'Komunikasi':'Pelatihan'}</b>. Tambah atau keluarkan baris dari tab Stakeholder. Setiap baris menjadi kegiatan di Tahap 3 Implementasi.</span></div>`,
-   rowAct:s=>can('rencana','U',s.modul)?`<button title="Keluarkan dari daftar" aria-label="Keluarkan" data-act="uncheck" data-f="${K?'kom':'pel'}" data-i="${s.id}">✕</button>`:'',
-   empty:`Belum ada stakeholder yang dicentang ${K?'Komunikasi':'Pelatihan'}.`,cols:[{k:'_cc',l:'Kode',frm:false,sk:s=>(K?s.ck:s.cp)||'',r:s=>MTCC.chip(s.modul,K?s.ck:s.cp)+(s.cc?`<span class="sm">${MTCC.chip(s.modul,s.cc)}</span>`:''),x:s=>MTCC.full(s.modul,K?s.ck:s.cp)},...shCols,...(K?cK:cP),...(window.MTRV?MTRV.cols(K):[]),{k:'_wbs',l:'Kode WBS',frm:false,r:s=>MTCC.wbsCell(s.modul,K?'K':'P'),x:s=>MTCC.wbsText(s.modul,K?'K':'P')}]});
+ }else if(sub==='kom'||sub==='pel'){const K=sub==='kom',t=K?'K':'P',F=K?'kom':'pel',nmK=K?'k_keg':'p_prog';
+  const cK=[{k:'k_info',l:'Jenis informasi yang dibutuhkan',t:'ta',w:1},{k:'k_katKom',l:'Kategori komunikasi',t:'sel',tbl:false,o:['','Must Have','Important to Have','Nice to Have']},{k:'k_kanal',l:'Kanal & kategori',t:'sel',o:['',...KANAL],r:s=>`${s.k_kanal?`<span class="chip c-pur">${s.k_kanal}</span>`:'—'}${s.k_katKom?`<span class="sm"><span class="chip ${s.k_katKom==='Must Have'?'c-bad':s.k_katKom==='Important to Have'?'c-warn':'c-gray'}">${s.k_katKom}</span></span>`:''}${s.k_frek?`<span class="sm">${esc(s.k_frek)}× </span>`:''}`},{k:'k_frek',l:'Frekuensi',tbl:false},{k:'k_keg',l:'Kegiatan komunikasi',req:true,w:1,r:s=>`<b>${esc(s.k_keg||'—')}</b>${s.k_out?`<span class="sm">Output: ${esc(s.k_out)}</span>`:''}`},{k:'k_out',l:'Output',tbl:false},{k:'k_waktu',l:'Pelaksanaan',t:'month',r:s=>`${esc(s.k_waktu||'—')}<span class="sm">${esc([s.k_met,s.k_dur].filter(Boolean).join(' · '))}</span>${s.k_lok?`<span class="sm">${esc(s.k_lok)}</span>`:''}`},{k:'k_pic',l:'UIC/PIC'},{k:'k_met',l:'Metode',t:'sel',tbl:false,o:['','Luring','Daring','Hybrid','Online','Fisik']},{k:'k_dur',l:'Durasi',tbl:false},{k:'k_lok',l:'Lokasi',tbl:false},...(window.MTMV?MTMV.rancCols(true):[])];
+  const cP=[{k:'p_now',l:'Kompetensi saat ini',t:'ta',tbl:false},{k:'p_need',l:'Kompetensi dibutuhkan',t:'ta',w:1,r:s=>`<b>${esc(s.p_need||'—')}</b>${s.p_now?`<span class="sm">Saat ini: ${esc(s.p_now)}</span>`:''}${s.p_gap?`<span class="sm">Gap: ${esc(s.p_gap)}</span>`:''}`},{k:'p_gap',l:'Gap',tbl:false},{k:'p_prog',l:'Program pelatihan',req:true,w:1,r:s=>`<b>${esc(s.p_prog||'—')}</b>${s.p_tuj?`<span class="sm">${esc(s.p_tuj)}</span>`:''}`},{k:'p_tuj',l:'Tujuan pelatihan',t:'ta',tbl:false},{k:'p_butuh',l:'Kebutuhan pendukung',tbl:false},{k:'p_met',l:'Metode',tbl:false},{k:'p_waktu',l:'Pelaksanaan',t:'month',r:s=>`${esc(s.p_waktu||'—')}<span class="sm">${esc(s.p_met||'')}</span>${s.p_butuh?`<span class="sm">${esc(s.p_butuh)}</span>`:''}`},{k:'p_uic',l:'UIC'},{k:'p_ind',l:'Indikator keberhasilan pelatihan',t:'ta',tbl:false,info:'Kolom AF KK CM. Menjadi indikator Monev bila indikator Monev dikosongkan.'},...(window.MTMV?MTMV.rancCols(false):[])];
+  /* Sasaran/peserta: dari stakeholder yang dicentang Kom./Pel. di tab Stakeholder, satu modul per kegiatan. */
+  const poolAll=()=>S.sh.filter(z=>z[F]&&mf(z));
+  const sasOpts=row=>{const md=(row&&row.modul)||mk;return poolAll().filter(z=>!md||z.modul===md).sort((a,b)=>komModNm(a.modul).localeCompare(komModNm(b.modul))||String(a.rin||'').localeCompare(String(b.rin||''))).map(z=>[z.id,`${z.rin} ${z.unit||''} ${komModNm(z.modul)}`,{g:mk?'':komModNm(z.modul),h:`<b>${esc(z.rin||'—')}</b>${z.unit&&z.unit!==z.rin?`<small>${esc(z.unit)}</small>`:''}`}])};
+  const sasCol={k:'sas',l:K?'Sasaran (stakeholder)':'Peserta (stakeholder)',t:'multi',search:true,req:true,o:sasOpts,hint:`Daftar berasal dari stakeholder yang dicentang <b>${K?'Kom.':'Pel.'}</b> di tab Stakeholder. Satu kegiatan untuk satu modul.`,sk:x=>kgSas(x).map(z=>z.rin).join(', '),x:x=>kgSas(x).map(z=>z.rin+(z.unit?' ('+z.unit+')':'')).join('; '),
+   r:x=>{const L=kgSas(x);return L.length?`<div class="kg-sas">${L.slice(0,4).map(z=>`<span class="kg-p" title="${esc((z.unit||'')+' · '+segES(z.ex,z.su))}">${esc(z.rin)}</span>`).join('')}${L.length>4?`<span class="kg-p more" title="${esc(L.slice(4).map(z=>z.rin).join(', '))}">+${L.length-4}</span>`:''}</div>`:'<span class="chip c-warn">Belum ada sasaran</span>'}};
+  const pool=poolAll(),used=new Set(kgList(t).flatMap(x=>x.sas||[])),orphan=pool.filter(z=>!used.has(z.id));
+  const L0=K?cK:cP,first=L0.find(c=>c.k===nmK),rest=L0.filter(c=>c!==first);
+  const canMk=x=>can('rencana','U',x.modul);
+  out+=(orphan.length?`<div class="note w kg-orphan"><span><b>${orphan.length} stakeholder</b> dicentang ${K?'Kom.':'Pel.'} tetapi belum masuk ${K?'kegiatan komunikasi':'program pelatihan'}: ${orphan.slice(0,8).map(z=>`<span class="kg-p">${esc(z.rin)}</span>`).join('')}${orphan.length>8?` <span class="s">+${orphan.length-8} lagi</span>`:''}</span>${can('rencana','C',mk)?`<button class="btn sm pri" data-act="kgnew" data-k="${sub}" data-ids="${esc(orphan.filter(z=>!mk||z.modul===mk).map(z=>z.id).join(','))}">+ Buat ${K?'kegiatan':'program'} untuk mereka</button>`:''}</div>`:'')+
+  tbl(sub,{ent:K?'kegiatan komunikasi':'program pelatihan',title:K?'Rencana Komunikasi':'Rencana Pelatihan (TNA)',add:true,edit:true,del:true,wide:true,addLabel:K?'Kegiatan':'Program',addTitle:K?'Tambah kegiatan komunikasi':'Tambah program pelatihan',editTitle:K?'Ubah kegiatan komunikasi':'Ubah program pelatihan',
+   validate:(d,row)=>{const ids=d.sas||[];if(!ids.length){toast('Pilih minimal satu '+(K?'sasaran':'peserta')+'.');return false}const ms2=[...new Set(ids.map(id=>(S.sh.find(z=>z.id===id)||{}).modul).filter(Boolean))];if(ms2.length>1){toast('Satu kegiatan hanya untuk satu modul. Pilihan Anda dari: '+ms2.join(', '));return false}d.modul=ms2[0]||(row&&row.modul)||mk;if(!can('rencana',row?'U':'C',d.modul)){toast('Anda tidak berwenang mengubah rencana modul '+d.modul+'.');return false}return window.MTRV?MTRV.validate(K,d,row):true},
+   onAdd:nr=>{const key='KG'+nr.id+'-'+t;Object.assign(nr,KG_BLANK,{id:key,kg:1,t});S.impl[key]=nr},
+   onDel:x=>{delete S.impl[x.id]},
+   onSave:row=>{if(window.MTRV)MTRV.onSave(K,row)},tools:mk&&window.MTRV?MTRV.tools(mk):'',list:()=>kgList(t),rows:()=>kgList(t).filter(x=>{try{return mf(x)}catch(e){return false}}),canAdd:()=>can('rencana','C',mk),canEdit:canMk,canDel:canMk,label:x=>(K?x.k_keg:x.p_prog)||'kegiatan',
+   delTitle:'Hapus kegiatan ini',delMsg:w=>`<p style="margin:0">Kegiatan <b>${esc(w)}</b> beserta status pelaksanaannya akan dihapus. Stakeholder tetap ada di tab Stakeholder.</p>`,
+   notice:`<div class="note i" style="margin:10px 12px 0"><span>Satu baris = satu ${K?'kegiatan komunikasi':'program pelatihan'}. ${K?'Sasaran':'Peserta'} dipilih dari stakeholder yang dicentang <b>${K?'Kom.':'Pel.'}</b> di tab Stakeholder. Setiap baris menjadi kegiatan di Tahap Pelaksanaan.</span></div>`,
+   empty:`Belum ada ${K?'kegiatan komunikasi':'program pelatihan'}. Klik <b>+ ${K?'Kegiatan':'Program'}</b>, lalu pilih ${K?'sasaran':'peserta'} dari stakeholder yang dicentang ${K?'Kom.':'Pel.'}.`,
+   cols:[{k:'_cc',l:'Kode',frm:false,sk:x=>(K?x.ck:x.cp)||'',r:x=>MTCC.chip(x.modul,K?x.ck:x.cp),x:x=>MTCC.full(x.modul,K?x.ck:x.cp)},...(mk?[]:[{k:'modul',l:'Modul',frm:false,r:x=>`<span class="code">${esc(x.modul)}</span>`}]),first,sasCol,...rest,...(window.MTRV?MTRV.cols(K):[]),{k:'_wbs',l:'Kode WBS',frm:false,r:x=>MTCC.wbsCell(x.modul,t),x:x=>MTCC.wbsText(x.modul,t)}]});
  }else{out+=`<div class="jj">${ms.map(m=>{const j=jjm(m.kode);const ed=can('rencana','U',m.kode);const rows=S.jj.filter(x=>x.modul===m.kode);const keb=rows.reduce((a,r)=>a+(+r.keb||0),0),tet=rows.reduce((a,r)=>a+(+r.tet||0),0),lat=rows.reduce((a,r)=>a+(+r.lat||0),0);
    return `<div class="card"><div class="ch"><span class="code">${esc(m.kode)}</span><h3>${esc(short(m.nama,40))}</h3><span class="r">${chipSt(j.aktif==='Aktif'?'Aktif':j.aktif==='Proses'?'Proses':'Belum')}</span></div><div class="pad" style="display:flex;flex-direction:column;gap:10px">
    ${attField('jl-'+m.kode,j.link,'Kertas kerja jejaring (Excel) — berkas / tautan',{ro:!ed,cb:v=>{jjm(m.kode).link=v;log('Kertas kerja jejaring',m.kode);save()}})}
@@ -11466,6 +11482,7 @@ function tRencana(ms,mf,mk){const sub=S.ui.sub.rencana||'sh';let out=`<div class
  return out}
 ACT.shopen=el=>{const row=S.sh.find(s=>s.id===el.dataset.i);if(!can('rencana','U',row.modul)){toast(`${row.rin} · ${segES(row.ex,row.su)}`);return}
  modal('Posisi stakeholder · '+esc(row.rin),`<div class="fgrid"><div class="fld"><label for="es-e">Experience</label><select id="es-e">${opts(['High','Low'],row.ex)}</select></div><div class="fld"><label for="es-s">Support</label><select id="es-s">${opts(['High','Low'],row.su)}</select></div><div class="fld wide"><label for="es-k">Keterangan support</label><textarea id="es-k">${esc(row.ketSu||'')}</textarea></div></div>`,'Simpan',()=>{row.ex=$('#es-e').value;row.su=$('#es-s').value;row.ketSu=$('#es-k').value;log('Posisi stakeholder',row.rin+' → '+segES(row.ex,row.su));save();render()},{size:'sm'})};
+ACT.kgnew=el=>{const id=el.dataset.k,o=T[id];if(!o)return;const c=o.cols.find(x=>x.k==='sas');const ids=(el.dataset.ids||'').split(',').filter(Boolean);const keep=c&&c.def;if(c)c.def=ids;try{formModal(id,null)}finally{if(c)c.def=keep}};
 ACT.uncheck=el=>{const s=S.sh.find(x=>x.id===el.dataset.i);s[el.dataset.f]=false;log('Keluarkan dari '+el.dataset.f,s.rin);save();toast(`${s.rin} dikeluarkan; centang lagi di tab Stakeholder bila perlu.`);render()};
 ACT.kepdl=el=>{const mk=el.dataset.m,j=jjm(mk),m=modOf(mk);let blob,name;
  if(j.kepFile){const b=atob(j.kepFile.split(',')[1]);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);blob=new Blob([a],{type:j.kepFile.slice(5,j.kepFile.indexOf(';'))});name=j.kepName}
@@ -12997,7 +13014,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 <script src="charter-planning-report.js?v=20261126-dl1"></script>
 
-<script src="mt-filter-kit.js?v=20261209-komwbs"></script>
+<script src="mt-filter-kit.js?v=20261209-kg1"></script>
 <script src="mt-act-matriks.js?v=20261115-m2"></script>
 <script src="mt-info-icon.js?v=20261111-mt13-info"></script>
 <style id="mt-cal-modal-css">
@@ -13094,8 +13111,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="mt-dcm-activity-sync.js?v=20261126-dbk"></script>
 <script src="mt-activity-reports.js?v=20261126-dl1"></script>
 <link rel="stylesheet" href="mt-iku-ipr.css?v=20261126-pv1"><script src="mt-iku-ipr.js?v=20261126-pv1"></script>
-<link rel="stylesheet" href="mt-cm-monev.css?v=20261125-mv4"><script src="mt-cm-monev.js?v=20261125-mv5"></script>
-<script src="mt-cm-paket.js?v=20261125-pk2"></script><script src="mt-inplace.js?v=20261125-ip2"></script><script src="mt-cm-revisi.js?v=20261125-rv1"></script><script src="mt-manfaat.js?v=20261125-mf1"></script><link rel="stylesheet" href="mt-dokproyek.css?v=20261125-dp1"><script src="mt-dokproyek.js?v=20261125-dp1"></script>
+<link rel="stylesheet" href="mt-cm-monev.css?v=20261125-mv4"><script src="mt-cm-monev.js?v=20261209-kg1"></script>
+<script src="mt-cm-paket.js?v=20261209-kg1"></script><script src="mt-inplace.js?v=20261125-ip2"></script><script src="mt-cm-revisi.js?v=20261125-rv1"></script><script src="mt-manfaat.js?v=20261125-mf1"></script><link rel="stylesheet" href="mt-dokproyek.css?v=20261125-dp1"><script src="mt-dokproyek.js?v=20261125-dp1"></script>
 <!-- Mesin laporan Aktivitas (port DashboardCM): pustaka yang sama dengan DashboardCM -->
 <script src="vendor/chart-4.4.4.umd.min.js"></script>
 <script src="vendor/chartjs-plugin-datalabels.min.js"></script>

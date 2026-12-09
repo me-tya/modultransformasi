@@ -52,7 +52,7 @@ function sugOf(r){const t=(String(r.cara||'')+' '+r.jenis).toLowerCase();
 function evRec(ref){return P().find(x=>x.jenisCatatan==='EVAL-KEG'&&x.ref===ref)}
 function stAuto(e){const h=num(e.hasil),t=num(e.tgt);if(h==null||t==null)return e.stM||'';const ra=num(e.ambRA);const lo=ra==null?t-15:ra;return h>=t?'On Track':h>=lo?'Required Action':'Off Track'}
 const RK=['fok','met','sum','ik','tgt','ambRA'],RF={fok:'mfok',met:'mmet',sum:'msum',ik:'mik',tgt:'mtgt',ambRA:'mamb'};
-const shOf=id=>S.sh.find(x=>x.id===id);
+const shOf=id=>(typeof kgById==='function'&&kgById(id))||S.sh.find(x=>x.id===id);
 function planR(r){const sh=shOf(r.sid)||{},pre=r.ccT==='P'?'p_':'k_',o={};RK.forEach(k=>{const v=sh[pre+RF[k]];if(v!==undefined&&v!=='')o[k]=v});if(!o.ik&&pre==='p_'&&sh.p_ind)o.ik=sh.p_ind;return o}
 function evRows(mf){return implRows(mf).filter(r=>['Berjalan','Terlaksana'].includes(r.status)).map(r=>{const e=evRec(r.id)||{},s=sugOf(r),pl=planR(r);
  const o=Object.assign({},r,{fok:s.fok,met:s.met,sum:s.sum,jang:'',capai:r.hadir||'',ik:'',tgt:'',ambRA:'',hasil:'',stM:'',tem:'',sar:'',tl:'',pj:'',tenggat:'',stTl:'',tamb:false},e,pl,{id:r.id,modul:r.modul,_e:!!e.id,_pl:Object.keys(pl).length>=3});o.st=stAuto(o);return o})}
