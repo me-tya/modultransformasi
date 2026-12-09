@@ -3128,12 +3128,14 @@ table.matrix-table td.matrix-cell{font-weight:700;color:#12275A}table.matrix-tab
 #app .mhead.mhd .code{background:rgba(253,185,19,.16);border-color:rgba(253,185,19,.55);color:#FFE7A3}
 #app .mhead.mhd .hlp{width:20px;height:20px;font-size:11px;background:rgba(255,255,255,.12)!important;color:var(--yellow,#FDB913)!important;border:1px solid rgba(253,185,19,.55)!important}
 #app .mhead.mhd .ui-note-link{color:#fff}
-#app .mhead.mhd .kvs{display:flex;gap:0;flex-wrap:wrap;margin-left:auto;align-items:stretch}
+#app .mhead.mhd .kvs{display:flex;gap:0;flex-wrap:nowrap;margin-left:auto;align-items:stretch;flex:1 1 520px;justify-content:flex-end;min-width:0}
+#app .mhead.mhd .kvs div{flex:0 0 auto;white-space:nowrap}
+#app .mhead.mhd .kvs div.mhd-uic{flex:0 1 auto;white-space:normal;min-width:180px;line-height:1.35}
 #app .mhead.mhd .kvs div{background:transparent;border:0;border-left:1px solid rgba(255,255,255,.16);border-radius:0;padding:1px 12px;min-width:0;font-size:12px;color:#fff;display:flex;flex-direction:column;justify-content:center}
 #app .mhead.mhd .kvs div:first-child{border-left:0}
 #app .mhead.mhd .kvs span{font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#FFD66B;margin:0 0 1px}
 #app .mhead.mhd .kvs .chip{color:#0B1F45;background:#FFF4CC;border-color:#FFE08A}
-@media(max-width:900px){#app .mhead.mhd .kvs{margin-left:0;width:100%}#app .mhead.mhd .kvs div:first-child{padding-left:0}}
+@media(max-width:900px){#app .mhead.mhd .kvs{margin-left:0;width:100%;flex-wrap:wrap;justify-content:flex-start}#app .mhead.mhd .kvs div:first-child{padding-left:0}}
 </style>
 <link id="mt-unified-tabs-styles" rel="stylesheet" href="ui-tabs-unified.css?v=20261209-ren1">
 <div id="root"></div>
@@ -11244,7 +11246,7 @@ function modHead(mk){const m=modOf(mk);if(!m)return `<div class="card empty">Mod
  const tahap=(CMT.find(x=>x[0]===(VIEW.match(/-t-(\w+)$/)||[])[1])||['','Modul'])[1];
  return `<div class="mhead mhd"><div class="mhd-top"><a href="#cmo-siklus" class="mhd-back" title="Kembali ke daftar modul">‹ Semua modul</a><span class="mhd-crumb">${esc(m.aplikasi)} › ${esc(tahap)}</span></div>
  <div class="mhd-main"><h1>${esc(m.nama)} <span class="code">${esc(m.kode)}</span><button class="hlp" data-act="help" data-v="${esc(VIEW)}" data-t="Ruang kerja modul" title="Panduan ruang kerja modul" aria-label="Panduan ruang kerja modul">?</button></h1>
- <div class="kvs"><div><span>Program</span>${progLabel(m.prog)}</div><div title="${esc(m.uic)}"><span>UIC Utama</span>${esc(short(m.uic,42))}</div><div><span>Pendamping CM</span>Pusmantap (advisory)</div><div><span>Status ADP</span>${chipSt(adpSt(mk))}</div>${relChip(m)?`<div><span>Peran unit Anda</span>${relChip(m)}</div>`:''}</div></div></div>`}
+ <div class="kvs"><div><span>Program</span>${progLabel(m.prog)}</div><div class="mhd-uic"><span>UIC Utama</span>${esc(m.uic)}</div><div><span>Pendamping CM</span>Pusmantap (advisory)</div><div><span>Status ADP</span>${chipSt(adpSt(mk))}</div>${relChip(m)?`<div><span>Peran unit Anda</span>${relChip(m)}</div>`:''}</div></div></div>`}
 /* --- Siklus --- */
 function stgBar(m,s){const it=m.st[s];if(!it.length)return `<span title="${s}: belum ada item WBS" style="background:repeating-linear-gradient(135deg,#FCF1DC 0 3px,#F2D9A6 3px 6px)"></span>`;const d=it.filter(w=>doneAt(w,12)).length;return `<span title="${s}: ${d}/${it.length} selesai"><i style="width:${d/it.length*100}%"></i></span>`}
 function curStage(m){for(const s of STAGES){if(!m.st[s].length)return s;if(m.st[s].some(w=>!doneAt(w,12)))return s}return 'Closing'}
