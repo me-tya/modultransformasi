@@ -364,6 +364,17 @@ tr.click{cursor:pointer}
 .wd-kp div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;min-width:0}
 .wd-kp small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#FFE7A3;font-weight:800}
 .wd-kp b{font-size:17px}.wd-kp i{font-style:normal;font-size:11px;color:#C9D8EE;margin-left:3px}
+.adp-kp button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;min-width:0;text-align:left;color:#fff;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.adp-kp button:not([disabled]):hover,.adp-kp button:not([disabled]):focus-visible{background:rgba(255,255,255,.18);border-color:#E8C766;outline:none}
+.adp-kp button[disabled]{cursor:default}
+.adp-kp .adp-uic{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adp-e2{display:flex;gap:10px;align-items:baseline;margin:10px 0 2px;padding:8px 12px;border:1px solid #E1E7F0;border-radius:10px;background:#fff}
+.adp-e2>small{flex:none;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-3)}
+.adp-e2>div{display:flex;flex-wrap:wrap;gap:6px 14px;min-width:0}
+.adp-e2g{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12.5px}.adp-e2g>b{margin-right:2px}
+.adp-e2g .tg{background:#F2F5FA;border:1px solid #E1E7F0;color:var(--ink-2,#33415C);border-radius:999px;padding:2px 9px;font-size:12px}
+@keyframes adpFlash{0%{box-shadow:0 0 0 3px rgba(232,199,102,.9)}100%{box-shadow:0 0 0 3px rgba(232,199,102,0)}}
+.adp-flash{animation:adpFlash 1.4s ease-out;border-radius:12px}
 .wd-sec{font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--navy);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
 .wd-sec:before{content:"";width:4px;height:13px;border-radius:2px;background:var(--yellow)}
 .wd-path{display:flex;flex-direction:column;gap:4px;background:#F4F7FC;border:1px solid #DCE5F3;border-radius:12px;padding:10px 12px}
@@ -4226,17 +4237,24 @@ function adpView(s){const m=modOf(s.modul)||{};const i=S.sub.filter(x=>x.modul==
  const lvC=['','#13875F','#A86D0B','#BF3434'];
  const row=(code,name,v,L,k)=>`<div class="dimr"><b><i>${code}</i>${name}</b><div><div class="lvb l${v||0}"><span></span><span></span><span></span></div><span class="t" style="color:${lvC[v||0]||'var(--ink-3)'}">${v?L[v]:'Belum dinilai'}</span></div><span class="u">${esc(s[k+'k']||'—')}</span></div>`;
  const dAvg=DIMS.reduce((a,d)=>a+(+s[d[0]]||0),0)/DIMS.length,rMax=Math.max(0,...RISK.map(r=>+s[r[0]]||0));
- const ed=can('adp','U',s.modul);const setOk=st==='Final'&&(!(m.adp)||m.adp.v);const vs=!setOk&&adpCanSet(s.modul)&&(st==='Review CMO'||st==='Final');
- modal(`${window.MTCC&&s.cc?MTCC.chip(s.modul,s.cc):`<span class="code">${esc(s.modul)}.${i}</span>`} Detail ADP`,`<div class="wd-hero"><div class="wtop"><span class="tg y code" title="Buka detail WBS ${esc(s.modul)}">${esc(s.modul)}</span><span class="tg">${esc(progLabel(m.prog||''))}</span><span class="tg">${s.cc?esc(MTCC.full(s.modul,s.cc)):'Sub modul '+i}</span><span style="margin-left:auto">${chipSt(adpLab(st))}</span></div>
+ const uic=adpUicSplit(m.uic);const ed=can('adp','U',s.modul);const setOk=st==='Final'&&(!(m.adp)||m.adp.v);const vs=!setOk&&adpCanSet(s.modul)&&(st==='Review CMO'||st==='Final');
+ const ov=modal(`${window.MTCC&&s.cc?MTCC.chip(s.modul,s.cc):`<span class="code">${esc(s.modul)}.${i}</span>`} Detail ADP`,`<div class="wd-hero"><div class="wtop"><span class="tg y code" title="Buka detail WBS ${esc(s.modul)}">${esc(s.modul)}</span><span class="tg">${esc(progLabel(m.prog||''))}</span><span class="tg">${s.cc?esc(MTCC.full(s.modul,s.cc)):'Sub modul '+i}</span><span style="margin-left:auto">${chipSt(adpLab(st))}</span></div>
  <h4>${esc(s.nama)}</h4><div class="s" style="color:#AFC6E8;margin-top:-6px">${esc(m.nama||'')}</div>
- <div class="wd-kp"><div><small>Rata-rata dampak</small><b>${dAvg.toFixed(1).replace('.',',')}</b><i>${LV_UB[Math.round(dAvg)]||'—'}</i></div><div><small>Risiko tertinggi</small><b>${LV_RS[rMax]}</b></div><div><small>UIC Utama</small><b style="font-size:13px">${esc(short(m.uic||'—',28))}</b></div><div><small>Indikator CM</small><b>${inds.length}</b><i>indikator</i></div></div></div>
+ <div class="wd-kp adp-kp"><button type="button" data-jump="dampak" title="Lihat rincian tingkat dampak (POSTeR)"><small>Rata-rata dampak</small><b>${dAvg.toFixed(1).replace('.',',')}</b><i>${LV_UB[Math.round(dAvg)]||'—'}</i></button><button type="button" data-jump="risiko" title="Lihat rincian tingkat risiko"><small>Risiko tertinggi</small><b>${LV_RS[rMax]}</b></button><button type="button" data-jump="${uic.e2?'uic':''}" title="${esc(uic.ue1.join(', ')||'—')}${uic.e2?' — lihat unit eselon II':''}"${uic.e2?'':' disabled'}><small>UIC Utama</small><b class="adp-uic">${esc(uic.ue1.join(', ')||'—')}</b></button><button type="button" data-jump="${inds.length?'ind':''}" title="${inds.length?'Lihat indikator keberhasilan CM':'Belum ada indikator CM'}"${inds.length?'':' disabled'}><small>Indikator CM</small><b>${inds.length}</b><i>indikator</i></button></div></div>
+ ${uic.e2?`<div class="adp-e2" data-sec="uic"><small>Unit Eselon II</small><div>${uic.list.filter(x=>x.e2.length).map(x=>`<span class="adp-e2g"><b>${esc(x.ue1)}</b>${x.e2.map(e=>`<span class="tg">${esc(e)}</span>`).join('')}</span>`).join('')}</div></div>`:''}
  <div class="wd-sec">Kondisi saat ini → kondisi yang diharapkan</div>
  <div class="av-cmp"><div class="ai"><small>As-Is</small><p>${esc(s.asis||'—')}</p></div><div class="ar">➜</div><div class="ab"><small>To-Be</small><p>${esc(s.tobe||'—')}</p></div></div>
  <div class="av-g2">
- <div class="wc c2"><div class="wh"><i>${ICO.t}</i><b>Tingkat dampak perubahan (POSTeR)</b></div><div class="wb" style="gap:0">${DIMS.map(d=>row(d[2]||d[0],d[1],+s[d[0]]||0,LV_UB,d[0])).join('')}</div></div>
- <div class="wc c3"><div class="wh"><i>${ICO.c}</i><b>Tingkat risiko</b></div><div class="wb" style="gap:0">${RISK.map(r=>row(r[1][0],r[1],+s[r[0]]||0,LV_RS,r[0])).join('')}</div></div></div>
- ${inds.length?`<div class="wd-sec">Indikator keberhasilan CM modul</div><div class="tscroll"><table><thead><tr><th>Indikator</th><th>Baseline</th><th>Target</th><th>Satuan</th><th class="num">Bobot</th></tr></thead><tbody>${inds.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.baseline||'—')}</td><td><b>${x.arah==='↓'?'≤':'≥'} ${esc(x.tg)}</b></td><td>${esc(x.sat||'')}</td><td class="num">${esc(x.bobot||'')}%</td></tr>`).join('')}</tbody></table></div>`:''}`,
- null,null,{size:'wide',cancel:'Tutup',extra:`${vs?'<button class="btn" data-mx="adpset" title="Validasi ADP modul '+esc(s.modul)+' — item WBS ADP otomatis tervalidasi">✓ Validasi ADP</button>':''}${ed?'<button class="btn pri" data-mx="edit">Ubah</button>':''}`,onExtra:k=>{if(k==='edit'){S.ui.sub.adp='dampak';if(T.adp)formModal('adp',s)}if(k==='adpset')ACT.adpset({dataset:{m:s.modul}})}})}
+ <div class="wc c2" data-sec="dampak"><div class="wh"><i>${ICO.t}</i><b>Tingkat dampak perubahan (POSTeR)</b></div><div class="wb" style="gap:0">${DIMS.map(d=>row(d[2]||d[0],d[1],+s[d[0]]||0,LV_UB,d[0])).join('')}</div></div>
+ <div class="wc c3" data-sec="risiko"><div class="wh"><i>${ICO.c}</i><b>Tingkat risiko</b></div><div class="wb" style="gap:0">${RISK.map(r=>row(r[1][0],r[1],+s[r[0]]||0,LV_RS,r[0])).join('')}</div></div></div>
+ ${inds.length?`<div class="wd-sec" data-sec="ind">Indikator keberhasilan CM modul</div><div class="tscroll"><table><thead><tr><th>Indikator</th><th>Baseline</th><th>Target</th><th>Satuan</th><th class="num">Bobot</th></tr></thead><tbody>${inds.map(x=>`<tr><td>${esc(x.nama)}</td><td>${esc(x.baseline||'—')}</td><td><b>${x.arah==='↓'?'≤':'≥'} ${esc(x.tg)}</b></td><td>${esc(x.sat||'')}</td><td class="num">${esc(x.bobot||'')}%</td></tr>`).join('')}</tbody></table></div>`:''}`,
+ null,null,{size:'wide',cancel:'Tutup',extra:`${vs?'<button class="btn" data-mx="adpset" title="Validasi ADP modul '+esc(s.modul)+' — item WBS ADP otomatis tervalidasi">✓ Validasi ADP</button>':''}${ed?'<button class="btn pri" data-mx="edit">Ubah</button>':''}`,onExtra:k=>{if(k==='edit'){S.ui.sub.adp='dampak';if(T.adp)formModal('adp',s)}if(k==='adpset')ACT.adpset({dataset:{m:s.modul}})}});
+ ov.addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(!b||b.disabled||!b.dataset.jump)return;const bd=ov.querySelector('.bd'),t=bd&&bd.querySelector(`[data-sec="${b.dataset.jump}"]`);if(!t)return;
+  bd.scrollTo({top:Math.max(0,t.getBoundingClientRect().top-bd.getBoundingClientRect().top+bd.scrollTop-12),behavior:'smooth'});t.classList.remove('adp-flash');void t.offsetWidth;t.classList.add('adp-flash')})}
+/* UIC modul → daftar UE I (kartu header) + unit eselon II (dalam kurung), mis. "DJA (Dit. Potwas PNBP, Dit. PNBP SDA), DJP (Dit. TIK)". */
+function adpUicSplit(v){v=String(v||'').trim();const parts=[];let d=0,cur='';for(const ch of v){if(ch==='(')d++;if(ch===')')d=Math.max(0,d-1);if(d===0&&(ch===','||ch===';')){parts.push(cur);cur=''}else cur+=ch}parts.push(cur);
+ const list=[];parts.map(x=>x.trim()).filter(Boolean).forEach(p=>{const mm=p.match(/^([^()]*?)\s*\((.*)\)\s*$/);const ue1=(mm?mm[1]:p).trim().replace(/\*$/,'');const e2=mm?mm[2].split(/[,;]/).map(x=>x.trim()).filter(Boolean):[];const ex=list.find(x=>x.ue1===ue1);if(ex)e2.forEach(e=>ex.e2.includes(e)||ex.e2.push(e));else list.push({ue1,e2})});
+ return {list,ue1:list.map(x=>x.ue1).filter(Boolean),e2:list.reduce((a,x)=>a+x.e2.length,0)}}
 ACT.gorisk=()=>go('pmo-risiko');
 ACT.pchip=el=>{S.ui.prog=el.dataset.v;Object.keys(PG).forEach(x=>PG[x]=0);save();render()};
 ACT.adptpl=()=>adpTpl();
