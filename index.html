@@ -3697,10 +3697,10 @@ function cmpV(a,b){const ea=a==null||a==='',eb=b==null||b==='';if(ea||eb)return 
 /* Standar filter (README › Standar UI): kolom kategori sebuah tabel dapat disaring dari panel Filter.
    Kolom kategori = kolom pilihan (t:'sel') selain Modul, ditambah daftar CF_EXTRA untuk kolom turunan.
    Pilihan diambil dari nilai yang ada pada data tabel. */
-const CF_EXTRA={reg:['j','l'],kcm:['_s'],lak:['status'],impl:['status'],sh:['_kp']};
+const CF_EXTRA={reg:['j','l'],kcm:['_s'],lak:['status'],impl:['status'],sh:['kat','kel','_seg','_kp'],kom:['k_katKom','k_met','k_waktu','k_pic'],pel:['p_met','p_waktu','p_uic']};
 const CF_SKIP=new Set(['modul','m']);
-const CF_LABEL={jj:{unit:'Unit Jaringan'},sh:{_kp:'Rencana Kom./Pel.'}};
-function cfCols(id){const o=T[id];if(!o||!o.cols)return [];return o.cols.filter(c=>c.t!=='sec'&&c.tbl!==false&&!CF_SKIP.has(c.k)&&((c.t==='sel'&&c.o)||(CF_EXTRA[id]||[]).includes(c.k)))}
+const CF_LABEL={jj:{unit:'Unit Jaringan'},sh:{_kp:'Rencana Kom./Pel.',peran:'Peran',_seg:'Segmen'},kom:{k_kanal:'Kanal',k_katKom:'Kategori komunikasi',k_met:'Metode',k_waktu:'Bulan pelaksanaan',k_pic:'UIC/PIC'},pel:{p_met:'Metode',p_waktu:'Bulan pelaksanaan',p_uic:'UIC'}};
+function cfCols(id){const o=T[id];if(!o||!o.cols)return [];return o.cols.filter(c=>c.t!=='sec'&&(c.tbl!==false||(CF_EXTRA[id]||[]).includes(c.k))&&!CF_SKIP.has(c.k)&&((c.t==='sel'&&c.o)||(CF_EXTRA[id]||[]).includes(c.k)))}
 const cfVal=(c,r)=>{let v;try{v=(c.sk||c.x||(z=>z[c.k]))(r)}catch(e){v=''}return v==null?'':String(v).replace(/<[^>]*>/g,'').trim()};
 function cfApply(id,rows){const f=(S.ui.cf||{})[id];if(!f)return rows;const cols=cfCols(id).filter(c=>f[c.k]!=null&&f[c.k]!=='');if(!cols.length)return rows;return rows.filter(r=>cols.every(c=>cfVal(c,r)===f[c.k]))}
 /* Field filter kolom untuk tabel yang tampil di view aktif (window.TVIEW diisi tbl() saat render). */
