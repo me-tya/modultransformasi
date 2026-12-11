@@ -64,6 +64,27 @@ function table(d){const o=d.o,L1=o.tr?DIML[o.dim]:'Kategori',L2=o.tr?'Kategori':
   d.R.map((r,i)=>'<tr><th scope="row" class="amx-rh" data-i="'+i+'"><button type="button" data-amx-cell="'+esc(r)+'" title="'+esc(r)+'">'+esc(r)+'</button></th>'+d.C.map((c,j)=>cell(r,c,i,j)).join('')+
    '<td class="amx-tc"><button type="button" data-amx-cell="'+esc(r)+'" title="Semua aktivitas '+esc(r)+'"><span class="amx-bar"><i style="width:'+(d.rt[r]/mx*100).toFixed(1)+'%"></i></span><b>'+d.rt[r]+'</b></button></td></tr>').join('')+
   '</tbody><tfoot><tr><th scope="row" class="amx-rh">Total</th>'+d.C.map((c,j)=>'<td class="amx-tc" data-j="'+j+'"><button type="button" data-amx-col="'+esc(c)+'">'+d.ct[c]+'</button></td>').join('')+'<td class="amx-tc amx-gt"><b>'+N+'</b></td></tr></tfoot></table></div>'}
+function syncNotice(message){
+ let detail=message||'',pending=0;
+ try{if(!detail&&typeof FB!=='undefined'&&FB.err&&/gagal|cadangan|konflik/i.test(String(FB.st)+' '+FB.err))detail=String(FB.err);
+ if(detail&&typeof fsImportRead==='function')pending=fsImportRead().length}catch(e){}
+ if(!detail)return '';
+ return '<details class="amx-sync"><summary>Sinkronisasi perlu ditinjau · Lihat detail</summary><p>'+esc(detail)+'</p><p>Jangan timpa cadangan lama. '+(pending?pending+' dokumen memiliki cadangan lokal. Unduh terlebih dahulu sebelum melakukan pemulihan.':'Periksa status sinkronisasi pada aplikasi.')+'</p>'+
+ (pending?'<button type="button" class="amx-btn" data-amx-backup>Unduh cadangan JSON</button>':'')+'</details>';
+}
+// Pemberitahuan kegagalan tetap terlihat, namun detail teknis tidak menutupi heatmap.
+function observeSyncToast(){
+ const t=document.getElementById('toast');if(!t||typeof MutationObserver==='undefined')return;
+ new MutationObserver(()=>{
+  const card=document.querySelector('.amx-card'),m=t.textContent||'';
+  if(!card||!t.classList.contains('on')||!/^Sebagian besar perubahan tersimpan, tetapi .*dokumen gagal:|^Sinkronisasi cadangan belum berhasil:/i.test(m))return;
+  const old=card.querySelector('.amx-sync'),wasOpen=old&&old.open;
+  const html=syncNotice(m);if(old)old.outerHTML=html;else card.querySelector('.amx-toolbar').insertAdjacentHTML('afterend',html);
+  const next=card.querySelector('.amx-sync');if(next&&wasOpen)next.open=true;
+  t.textContent='Ada dokumen belum tersinkron. Lihat detail di atas matriks.';
+ }).observe(t,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class']});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeSyncToast,{once:true});else observeSyncToast();
 function matrix(){
  const d=data(),o=d.o;let years=[];try{years=[...new Set(actRows().map(x=>String(x.tgl||'').slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse()}catch(e){}
  if(o.y!=='all'&&!years.includes(o.y))years.unshift(o.y);
@@ -80,7 +101,7 @@ function matrix(){
  const scope='<div class="amx-scope"><div><b>Distribusi aktivitas per '+esc(o.dim==='unit'?'unit pengusul':'program terkait')+'</b><small>'+d.rows.length+' dari '+d.all+' aktivitas · '+d.period+' dalam periode'+(d.matched!==d.period?' · '+d.matched+' cocok pencarian':'')+'</small></div>'+
  ((o.r!=null||o.c!=null)?'<button type="button" class="amx-filter-chip" data-amx-clear-pick title="Hapus filter kartu">'+esc([o.r,o.c].filter(v=>v!=null).join(' × '))+' <span aria-hidden="true">×</span></button>':'')+
  '<div class="amx-leg" aria-label="Legenda jumlah aktivitas"><span>Jumlah aktivitas</span>'+LV.map(l=>'<span class="amx-leg-item"><i style="background:'+l[2]+'"></i><em>'+(l[1]>1e8?'>'+(l[0]-1):l[0]===l[1]?l[0]:l[0]+'–'+l[1])+'</em></span>').join('')+'</div></div>';
- let notice='';try{if(typeof FB!=='undefined'&&FB.err&&/gagal|cadangan|konflik/i.test(String(FB.st)+' '+FB.err))notice='<details class="amx-sync"><summary>Sinkronisasi perlu ditinjau · Lihat detail</summary><p>'+esc(String(FB.err))+'</p><p>Jangan timpa cadangan lama. Gunakan panel pemulihan sinkronisasi jika tersedia.</p></details>'}catch(e){}
+ const notice=syncNotice();
  const body=d.rows.length?insight(d)+scope+table(d)+'<p class="amx-foot">Klik kartu untuk menyaring · klik sel atau total untuk melihat daftar aktivitas.</p>':scope+'<div class="amx-empty"><b>Tidak ada aktivitas</b><span>Periksa periode, pencarian, atau filter kartu.</span><button type="button" class="amx-btn" data-amx-reset>Atur ulang cakupan</button></div>';
  return '<section class="card amx-card'+(expanded?' amx-expanded':'')+'" aria-label="Matriks aktivitas">'+bar+notice+body+'</section>'
 }
@@ -113,6 +134,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  if(t.closest('[data-amx-full]')){expanded=!expanded;paint('[data-amx-full]');return}
  if(t.closest('[data-amx-all]')){drill(null,null);return}
  if((b=t.closest('[data-amx-pick-r],[data-amx-pick-c]'))){const r=b.dataset.amxPickR??null,c=b.dataset.amxPickC??null;upd(o=>{if(o.r===r&&o.c===c)clearPick(o);else{o.r=r;o.c=c}},'[data-amx-reset]');return}
+ if(t.closest('[data-amx-backup]')){try{if(typeof fsImportDownload==='function')fsImportDownload()}catch(err){toast('Unduh cadangan gagal: '+err.message)}return}
  if(t.closest('[data-amx-xls]')){xls();return}
  if((b=t.closest('[data-amx-cell],[data-amx-col]'))){drill(b.hasAttribute('data-amx-cell')?b.dataset.amxCell:null,b.hasAttribute('data-amx-col')?b.dataset.amxCol:null)}
 },true);
