@@ -501,7 +501,7 @@ function placeTblSearch(){
     }
    }
    if(g.tables[0].id==='tw-cr'){var seg=tb.querySelector('.seg');if(seg)wbsTools.appendChild(seg);var excel=tb.querySelector('button[data-act="tdata"]');if(excel)wbsTools.appendChild(excel)}
-   tb.appendChild(wbsTools);tb.classList.add('tb-has-tools');
+   tb.appendChild(wbsTools);tb.classList.add('tb-has-tools','mt-pmo-stable-searchbar');
    band.classList.remove('mt-subt-row');band.classList.add('mt-subt-full');return;
   }
   if(!pc&&bar0&&tb){var t2=document.createElement('div');t2.className='pc-tools tb-tools';t2.appendChild(bar0);tb.appendChild(t2);tb.classList.add('tb-has-tools')}
@@ -551,6 +551,14 @@ if(!document.getElementById('mt-filter-kit-css')&&document.head){
  '#app :is(#tw-wbs,#tw-cr) .tbar .mt-pmo-list-search-tools>.mt-tabsearch input{height:36px!important;min-height:36px!important;max-height:36px!important}'+
  '#app #tw-cr .mt-pmo-list-search-tools>.seg,#app #tw-cr .mt-pmo-list-search-tools>.btn{flex:0 0 auto}'+
  '@media(max-width:650px){#app :is(#tw-wbs,#tw-cr) .tbar .mt-pmo-list-search-tools{flex:1 1 100%;width:100%}#app :is(#tw-wbs,#tw-cr) .tbar .mt-pmo-list-search-tools>.mt-tabsearch{flex:1 1 100%!important;width:100%!important;min-width:0!important;max-width:100%!important}}'+
+  /* Identical search slot across PMO table tabs; actions no longer shift its position. */
+  '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,600px)!important;align-items:center;column-gap:12px;row-gap:8px}'+
+  '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools{grid-column:2;grid-row:1;justify-self:stretch;display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-width:0;margin:0!important;flex:none!important}'+
+  '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>.mt-tabsearch{grid-column:1;grid-row:1;box-sizing:border-box!important;display:flex!important;min-width:0!important;max-width:none!important;width:100%!important;flex:none!important;margin:0!important}'+
+  '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>:not(.mt-tabsearch){grid-column:2;justify-self:end}'+
+  '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>.wbs-actionbar{display:flex;justify-content:flex-end;flex-wrap:nowrap;gap:6px;white-space:nowrap}'+
+  '@media(max-width:1250px){#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar{grid-template-columns:minmax(0,1fr)!important}#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools{grid-column:1;grid-row:auto}}'+
+  '@media(max-width:650px){#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools{grid-template-columns:minmax(0,1fr)}#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>.mt-tabsearch{grid-column:1;grid-row:1}#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>:not(.mt-tabsearch){grid-column:1;grid-row:auto;justify-self:end}}'+
  /* Excel action grouping in WBS ellipsis. */
  '#app #tw-wbs .mt-wbs-excel-divider{height:1px;background:#e0e6ef;margin:4px 5px}'+
  '#app #tw-wbs .wbs-more-item:disabled{opacity:.45;cursor:not-allowed;background:transparent!important}'+
