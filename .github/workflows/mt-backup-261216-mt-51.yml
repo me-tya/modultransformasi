@@ -1,0 +1,25 @@
+name: Full prechange backup 261216-MT-51
+on:
+  push:
+    branches: [backup/261216-MT-51]
+    paths: ['.github/workflows/mt-backup-261216-mt-51.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f168ac678f02bffe0f59b7b624cda70550865537
+          fetch-depth: 0
+      - run: |
+          test "$(git rev-parse HEAD)" = "f168ac678f02bffe0f59b7b624cda70550865537"
+          git archive --format=zip --output=261216-MT-51.zip HEAD
+          unzip -t 261216-MT-51.zip | tail -1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 261216-MT-51
+          path: 261216-MT-51.zip
+          retention-days: 90
