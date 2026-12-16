@@ -404,7 +404,7 @@ function bar(attrs,all,fs){
 }
 function briefChips(){const b=brief()?'brief':'full';return '<span class="chx-chips chx-brief" role="group" aria-label="Isi narasi" title="Lengkap = isian asli · Ringkas = versi ringkas untuk tampilan export">'+[['full','Lengkap'],['brief','Ringkas']].map(([k,l])=>'<button type="button" class="chx-chip'+(b===k?' on':'')+'" data-chx-brief="'+k+'" aria-pressed="'+(b===k)+'">'+l+'</button>').join('')+'</span>'}
 /* Dialog Ringkasan: kiri isian asli (hanya baca), kanan teks ringkas (satu butir per baris) yang bisa disunting. */
-function sumDialog(pid){const P=(S.programs||[]).find(x=>String(x.id)===String(pid));const src=P&&fromProgram(P);if(!src||!src.c){say('Charter Program belum tersedia.');return}
+function sumDialog(pid,source){const P=(S.programs||[]).find(x=>String(x.id)===String(pid));const src=P&&(source?.c&&String(source.p?.id)===String(pid)?source:fromProgram(P));if(!src||!src.c){say('Charter Program belum tersedia.');return}
  const c=src.c,cur=sumOf(c,P),saved=P.psCharterSum||{};document.querySelectorAll('.chx-sumov').forEach(x=>x.remove());
  const orig=k=>k==='ms'?msLines(c):k==='tujuan'?list(c.tujuan):k==='tb'?String(c.tb||'').split('\n').map(strip).filter(Boolean):list(c[k]);
  const fmt=(k,v)=>k==='ms'?[].concat(v||[]).join('\n'):k==='tujuan'?(L=>L.length>1?numL(L):L.join(''))(tujL(v)):numL([].concat(v||[]).map(strip).filter(Boolean)),val=k=>fmt(k,cur[k]);
@@ -505,16 +505,29 @@ function fit(el){const W=el.clientWidth;if(!W||Math.abs(W-(el.__chxW||0))<2&&el.
 function mountAll(root){(root||document).querySelectorAll('[data-chx-preview]:not([data-chx-mounted])').forEach(el=>{if(el.closest('details:not([open])'))return;el.setAttribute('data-chx-mounted','');mountPreview(el,()=>resolve(el))})}
 document.addEventListener('toggle',ev=>{const d=ev.target;if(d&&d.tagName==='DETAILS'&&d.open&&d.querySelector('[data-chx-preview]:not([data-chx-mounted])'))mountAll(d)},true);
 function preview(attrs){return '<div class="chx-prev" data-chx-preview '+(attrs||'')+'></div>'}
-function open(src,title){
+function open(src,title,action){
  if(!src||!src.c){say('Charter Program belum tersedia.');return}
  document.querySelectorAll('.chx-ov').forEach(x=>x.remove());
- const key='__open';register(key,()=>src);
+ const key='__open',getSource=()=>src;register(key,getSource);
  const ov=document.createElement('div');ov.className='chx-ov';
  ov.innerHTML='<section class="chx-dlg" role="dialog" aria-modal="true" aria-label="Charter Program"><header><div><b>Charter Program</b><small>'+E(title||[src.p?.kodeResmi||src.p?.kode,src.c.judul||src.p?.nama].filter(Boolean).join(' · '))+'</small></div><button type="button" data-chx-close aria-label="Tutup">×</button></header>'+
   '<main>'+preview('data-chx-src="'+key+'"')+'</main><footer>'+barSrc(key)+'<button type="button" class="btn" data-chx-close>Tutup</button></footer></section>';
+ const footer=ov.querySelector('footer');
+ const close=()=>{
+  ov.querySelector('[data-chx-preview]')?.__chxRO?.disconnect();
+  ov.remove();document.removeEventListener('keydown',onKey);
+  if(sources[key]===getSource)delete sources[key];
+ };
+ const onKey=e=>{if(e.key==='Escape'&&!document.querySelector('.chx-sumov,.chx-sumprevov'))close()};
+ if(action){
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='btn';btn.textContent=action.label;
+  btn.addEventListener('click',()=>{close();action.run()});
+  footer.lastElementChild.before(btn);
+ }
  document.body.appendChild(ov);mountAll(ov);
- ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-chx-close]'))ov.remove()});
- const k=e=>{if(e.key==='Escape'){ov.remove();document.removeEventListener('keydown',k)}};document.addEventListener('keydown',k);
+ ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-chx-close]'))close()});
+ document.addEventListener('keydown',onKey);
 }
 const closeMenus=except=>document.querySelectorAll('.chx-menu:not([hidden])').forEach(x=>{if(x!==except){x.hidden=true;x.parentElement.querySelector('[data-chx-dd]')?.setAttribute('aria-expanded','false')}});
 document.addEventListener('click',ev=>{
@@ -524,7 +537,7 @@ document.addEventListener('click',ev=>{
  if(!ev.target.closest?.('.chx-menu'))closeMenus();
  const f=ev.target.closest?.('[data-chx-fs]');if(f){ev.preventDefault();ev.stopPropagation();const g=f.closest('[data-chx-fs-pid]');if(g&&!f.disabled)setFs(g.dataset.chxFsPid,+f.dataset.chxFs,g.dataset.chxFsSec||'');return}
  const bb=ev.target.closest?.('[data-chx-brief]');if(bb){ev.preventDefault();ev.stopPropagation();setBrief(bb.dataset.chxBrief);return}
- const sb=ev.target.closest?.('[data-chx-sum]');if(sb){ev.preventDefault();ev.stopPropagation();sumDialog(sb.dataset.chxSum);return}
+ const sb=ev.target.closest?.('[data-chx-sum]');if(sb){ev.preventDefault();ev.stopPropagation();sumDialog(sb.dataset.chxSum,resolve(sb));return}
  const m=ev.target.closest?.('[data-chx-mode]');if(m){ev.preventDefault();ev.stopPropagation();setMode(m.dataset.chxMode);return}
  const x=ev.target.closest?.('[data-chx-x]');if(x){ev.preventDefault();ev.stopPropagation();if(x.disabled)return;const src=resolve(x);closeMenus();x.disabled=true;exportAs(x.dataset.chxX,src).finally(()=>{x.disabled=false})}
 },true);
