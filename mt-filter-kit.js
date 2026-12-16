@@ -500,7 +500,7 @@ function placeTblSearch(){
      more.prepend(items);excelButton.remove();
     }
    }
-   if(g.tables[0].id==='tw-cr'){var seg=tb.querySelector('.seg');if(seg)wbsTools.appendChild(seg);var excel=tb.querySelector('button[data-act="tdata"]');if(excel)wbsTools.appendChild(excel)}
+   if(g.tables[0].id==='tw-cr'){var crActs=document.createElement('div');crActs.className='mt-pmo-cr-actions';var seg=tb.querySelector('.seg');if(seg)crActs.appendChild(seg);var excel=tb.querySelector('button[data-act="tdata"]');if(excel)crActs.appendChild(excel);if(crActs.childNodes.length)wbsTools.appendChild(crActs)}
    tb.appendChild(wbsTools);tb.classList.add('tb-has-tools','mt-pmo-stable-searchbar');
    band.classList.remove('mt-subt-row');band.classList.add('mt-subt-full');return;
   }
@@ -557,6 +557,7 @@ if(!document.getElementById('mt-filter-kit-css')&&document.head){
   '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>.mt-tabsearch{grid-column:1;grid-row:1;box-sizing:border-box!important;display:flex!important;min-width:0!important;max-width:none!important;width:100%!important;flex:none!important;margin:0!important}'+
   '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>:not(.mt-tabsearch){grid-column:2;justify-self:end}'+
   '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>.wbs-actionbar{display:flex;justify-content:flex-end;flex-wrap:nowrap;gap:6px;white-space:nowrap}'+
+  '#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>.mt-pmo-cr-actions{grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:flex-end;gap:8px;white-space:nowrap;min-width:0}'+
   '@media(max-width:1250px){#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar{grid-template-columns:minmax(0,1fr)!important}#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools{grid-column:1;grid-row:auto}}'+
   '@media(max-width:650px){#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools{grid-template-columns:minmax(0,1fr)}#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>.mt-tabsearch{grid-column:1;grid-row:1}#app :is(#tw-wbs,#tw-cr) .tbar.mt-pmo-stable-searchbar>.mt-pmo-list-search-tools>:not(.mt-tabsearch){grid-column:1;grid-row:auto;justify-self:end}}'+
  /* Excel action grouping in WBS ellipsis. */
