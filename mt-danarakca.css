@@ -95,38 +95,39 @@ html[data-mt-theme=satu] #app .side .nv{min-height:34px;padding:7px 9px;border-r
 html[data-mt-theme=satu] #app .side .nv.d1{padding-left:25px}
 html[data-mt-theme=satu] #app .side .nv.d2{padding-left:39px}
 html[data-mt-theme=satu] #app .side .nv.d3{padding-left:53px}
-html[data-mt-theme=satu] #app .side .nv.on{background:#005fac!important;color:#fff!important;box-shadow:none!important}
+html[data-mt-theme=satu] #app .side .nv.on{background:#005fac!important;color:#fff!important;box-shadow:inset 3px 0 #fcb813!important}
 html[data-mt-theme=satu] #app .side .nv.open:not(.on){background:#00437a;color:#fff}
 html[data-mt-theme=satu] #app .side .foot{background:#003661;color:#adc7de;font-size:10px}
 html[data-mt-theme=satu] body #app header.top.top{
- background:#f0f3fa!important;background-image:none!important;color:#172536!important;
- border:0!important;border-bottom:1px solid #e8bf54!important;box-shadow:none!important;
+ background:linear-gradient(90deg,#002847 0%,rgba(0,54,97,.96) 28%,rgba(0,67,122,.62) 58%,rgba(0,95,172,.25) 100%),#005fac url('batik-parang-header.svg?v=1') right center/auto 100% repeat-x!important;color:#fff!important;
+ border:0!important;border-bottom:2px solid #fcb813!important;box-shadow:none!important;
  min-height:60px!important;padding:8px 12px!important;gap:8px!important;align-items:center!important;
 }
 html[data-mt-theme=satu] body #app header.top.top>.mt-brand{flex:1 1 0;min-width:0;gap:8px}
-html[data-mt-theme=satu] body #app header.top.top .mt-brand-mark{background:#003661;border-radius:8px;filter:none;width:34px;height:34px}
+html[data-mt-theme=satu] body #app header.top.top .mt-brand-mark{background:transparent;filter:none;width:34px;height:34px}
 html[data-mt-theme=satu] body #app header.top.top .mt-brand-mark svg{width:29px;height:29px}
-html[data-mt-theme=satu] body #app header.top.top .mt-brand-h{font:600 16px/22px var(--f)!important;color:#003661!important;letter-spacing:0!important}
+html[data-mt-theme=satu] body #app header.top.top .mt-brand-h{font:700 16px/22px var(--f)!important;color:#fff!important;letter-spacing:0!important}
 html[data-mt-theme=satu] body #app header.top.top .crumb,
-html[data-mt-theme=satu] body #app header.top.top .crumb :is(a,b){color:#536b82!important;font:500 11px/16px var(--f)}
-html[data-mt-theme=satu] body #app header.top.top :is(.hamb,.ibtn,.hbtn,.mt-guide-toggle,.tsel){color:#005fac!important}
-html[data-mt-theme=satu] body #app header.top.top .hamb{background:#fff!important;border:1px solid #d2dbe5!important;border-radius:6px!important}
-html[data-mt-theme=satu] body #app header.top.top .hamb:hover{background:#e3eef9!important}
+html[data-mt-theme=satu] body #app header.top.top .crumb :is(a,b){color:#d2e8f9!important;font:500 11px/16px var(--f)}
+html[data-mt-theme=satu] body #app header.top.top :is(.hamb,.ibtn,.hbtn,.mt-guide-toggle){color:#fff!important}
+html[data-mt-theme=satu] body #app header.top.top .hamb{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.32)!important;border-radius:6px!important}
+html[data-mt-theme=satu] body #app header.top.top .hamb:hover{background:rgba(255,255,255,.2)!important}
 html[data-mt-theme=satu] body #app header.top.top .tsel{background:#fff!important;border:1px solid #d2dbe5!important;border-radius:6px!important;height:32px!important}
 html[data-mt-theme=satu] body #app header.top.top .tsel select{color:#003661!important;font-weight:600!important}
-html[data-mt-theme=satu] body #app header.top.top .role{color:#40566c!important;font-size:12px!important}
-html[data-mt-theme=satu] body #app header.top.top .role b{color:#005fac!important}
-html[data-mt-theme=satu] body #app header.top.top :is(.sk-hdrActions,.mt-guide-toggle){border-color:#d2dbe5!important}
-html[data-mt-theme=satu] body #app header.top.top :is(.sk-hdrHelp,.sk-hdrSheet,#bell){color:#005fac!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;border-radius:6px!important}
-html[data-mt-theme=satu] body #app header.top.top :is(.sk-hdrHelp,.sk-hdrSheet,#bell):is(:hover,:focus-visible){background:#e3eef9!important;color:#003661!important}
-html[data-mt-theme=satu] body #app header.top.top #bell svg,html[data-mt-theme=satu] body #app header.top.top #bell svg *{stroke:#005fac!important;fill:none!important}
-html[data-mt-theme=satu] body #app header.top.top #bell i{border-color:#f0f3fa!important}
-html[data-mt-theme=satu] body #app header.top.top #av::after{border-color:#f0f3fa!important}
-html[data-mt-theme=satu] body #app header.top.top .mt-guide-toggle[aria-checked=true] .mt-guide-track{background:#005fac!important}
+html[data-mt-theme=satu] body #app header.top.top .role{color:#e5eef9!important;font-size:12px!important}
+html[data-mt-theme=satu] body #app header.top.top .role b{color:#fcb813!important}
+html[data-mt-theme=satu] body #app header.top.top :is(.sk-hdrActions,.mt-guide-toggle){border-color:rgba(255,255,255,.32)!important}
+html[data-mt-theme=satu] body #app header.top.top :is(.sk-hdrHelp,.sk-hdrSheet,#bell){color:#fff!important;width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;border-radius:6px!important}
+html[data-mt-theme=satu] body #app header.top.top :is(.sk-hdrHelp,.sk-hdrSheet,#bell):is(:hover,:focus-visible){background:#fff!important;color:#003661!important}
+html[data-mt-theme=satu] body #app header.top.top #bell svg,html[data-mt-theme=satu] body #app header.top.top #bell svg *{stroke:#fff!important;fill:#fcb813!important}
+html[data-mt-theme=satu] body #app header.top.top #bell:is(:hover,:focus-visible) svg,html[data-mt-theme=satu] body #app header.top.top #bell:is(:hover,:focus-visible) svg *{stroke:#003661!important;fill:#fcb813!important}
+html[data-mt-theme=satu] body #app header.top.top #bell i{border-color:#00437a!important}
+html[data-mt-theme=satu] body #app header.top.top #av::after{border-color:#005fac!important}
+html[data-mt-theme=satu] body #app header.top.top .mt-guide-toggle[aria-checked=true] .mt-guide-track{background:#fcb813!important}
 html[data-mt-theme=satu] #app .view{max-width:none!important;padding:10px 12px 24px!important;gap:10px!important}
 html[data-mt-theme=satu] #app .vh{min-height:48px!important;gap:10px;align-items:center}
-html[data-mt-theme=satu] #app .vh h1{font:600 22px/28px var(--f)!important;color:#173d61!important;letter-spacing:0!important}
-html[data-mt-theme=satu] #app .vh .pic{background:#e3eef9!important;color:#005fac!important;border-radius:9px!important;width:36px;height:36px}
+html[data-mt-theme=satu] #app .vh h1{font:600 22px/28px var(--f)!important;color:#002847!important;letter-spacing:0!important}
+html[data-mt-theme=satu] #app .vh .pic{background:linear-gradient(135deg,#005fac,#003661)!important;color:#fff!important;border-radius:9px!important;width:36px;height:36px}
 html[data-mt-theme=satu] #app .vh p{font-size:12px!important;line-height:18px!important}
 html[data-mt-theme=satu] #app .mt-content-copyright{background:#f0f3fa;color:#5c6e80;border-color:#dfe6ef}
 html[data-mt-theme=satu] #app .view :is(.card,.db-panel,.ps27-card,.psbank-card,.ws-kpi,.cra-stat,.kpi,.ov-kpi,.ov-q,.mt-team-stats>div){border-radius:12px!important;border:1px solid #dfe6ef!important;box-shadow:0 1px 3px #173d6108!important}
@@ -167,8 +168,8 @@ html[data-mt-theme=satu] #app .view :is(.pp-srch,.ws-search,.pm-tb-search) input
 html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) .dr-search-field{padding-left:32px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23005fac' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6'/%3E%3Cpath d='m15 15 5 5'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:10px center!important}
 html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) :is(.btn,.btn-filter-toggle,.filter-select,.inp,.fld select){font-family:var(--f)!important;font-size:12px!important;border-radius:6px!important}
 html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) .btn:not(.sm):not(.btn-sm){min-height:36px!important;height:36px!important}
-html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) .btn.gold{background:#005fac!important;color:#fff!important;border-color:#005fac!important}
-html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) .btn.gold:hover{background:#00437a!important}
+html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) .btn.gold{background:#fcb813!important;color:#002847!important;border-color:#fcb813!important}
+html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) .btn.gold:hover{background:#eba90a!important;border-color:#eba90a!important}
 html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) .btn:not(.pri):not(.gold):not(.ok):not(.dng):not(.danger):hover{background:#f0f8fe!important;border-color:#005fac!important}
 html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) :is(.btn,.btn-filter-toggle) .dr-icon{width:16px;height:16px;flex:none}
 html[data-mt-theme=satu] :is(#app,.ov,.prj-overlay) .dr-icon-only{justify-content:center;min-width:32px;padding-inline:7px!important}
@@ -184,3 +185,9 @@ html[data-mt-theme=satu] .dr-icon{stroke-width:1.8}
 @media(min-width:1101px){html[data-mt-theme=satu] body #app header.top.top{height:60px!important;flex-wrap:nowrap!important}}
 @media(max-width:1100px){html[data-mt-theme=satu] body #app header.top.top{height:auto!important;flex-wrap:wrap!important}html[data-mt-theme=satu] body #app header.top.top .mt-brand-h{font-size:14px!important}}
 @media(max-width:900px){html[data-mt-theme=satu] body #app,html[data-mt-theme=satu] body #app.collapsed{grid-template-columns:minmax(0,1fr)}html[data-mt-theme=satu] #app .view{padding:8px!important}html[data-mt-theme=satu] #app .view .flt.fx2{grid-template-columns:minmax(0,1fr)}html[data-mt-theme=satu] #app .view .flt .lp{border-radius:12px 12px 0 0!important;border-right:0;border-bottom:1px solid #dfe6ef}html[data-mt-theme=satu] #app .view .flt .rp{border-radius:0 0 12px 12px!important}}
+
+/* MT-54 — bobot warna setara Dashboard CM dalam palet Satu Kemenkeu:
+   header batik, sub-tab aktif putih bergaris emas, kepala tabel lebih tegas. */
+html[data-mt-theme=satu]{--bg:#eef2f8}
+html[data-mt-theme=satu] body #app .view :is(.subt,.ov-tabs,.ws-tabs,.ps27-minitabs):not(.ptabs)>:is(a,button):is(.on,.active,[aria-selected=true]){background:#fff!important;color:#003661!important;box-shadow:inset 0 -3px #fcb813!important}
+html[data-mt-theme=satu] #app .view table.dr-data-table th{background:#d9e8f6!important;color:#003661!important}

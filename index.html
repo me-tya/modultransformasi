@@ -1,7 +1,7 @@
 <!-- PMO / CMO · RKMK (6) · Bantuan & Cheatsheet Visual · 2026-11-06 -->
 <title>Modul Transformasi Kemenkeu</title>
 <script src="mt-theme-satu.js?v=20261203-mt25"></script>
-<link rel="stylesheet" href="mt-danarakca.css?v=20261203-mt25">
+<link rel="stylesheet" href="mt-danarakca.css?v=20261230-mt54">
 <link rel="stylesheet" href="activity-wbs.css?v=261124"><link rel="stylesheet" href="mt-filter-consolidated-261119.css?v=261124-MT-06"><script src="activity-wbs.js?v=261124b"></script>
 <link rel="stylesheet" href="charter-planning-report.css?v=20261126-dl1">
 <link rel="stylesheet" href="mt-header-ghost.css?v=20261113-mt18-hover">
@@ -3762,7 +3762,7 @@ function accForgot(pre){const ov=modal('Lupa kata sandi',`<div class="fgrid"><di
 /* Pilihan tema tampilan (per peramban): Klasik (navy & emas) atau Satu Kemenkeu (biru, header bermotif batik). */
 function themePick(){const cur=window.MT_THEME==='satu'?'satu':'klasik',forced=/[?&]tema=(satu|klasik)\b/.test(location.search);
  const opt=(v,t,d,sw)=>`<label class="th-opt${cur===v?' on':''}"><input type="radio" name="th" value="${v}"${cur===v?' checked':''}><span class="th-sw" data-theme-keep>${sw.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span><b>${t}</b><small>${d}</small></span></label>`;
- modal('Tema tampilan',`<div class="th-grid">${opt('klasik','Klasik','Navy dan emas, tampilan saat ini.',['#0D2847','#12275A','#FDB913'])}${opt('satu','Satu Kemenkeu','Danarakca: desain, warna, tipografi, ikon, dan komponen.',['#002847','#005FAC','#FCB813'])}</div>
+ modal('Tema tampilan',`<div class="th-grid">${opt('klasik','Klasik','Navy dan emas, tampilan saat ini.',['#0D2847','#12275A','#FDB913'])}${opt('satu','Satu Kemenkeu','Biru Satu Kemenkeu dengan header bermotif batik dan aksen emas.',['#002847','#005FAC','#FCB813'])}</div>
  <p class="s" style="margin:10px 0 0">Setiap tema memiliki desain tersendiri. Data, fungsi dan hak akses tetap sama. Pilihan tersimpan di peramban ini.${forced?' <b>Alamat saat ini memaksa tema lewat ?tema=…; pilihan berlaku saat dibuka tanpa parameter itu.</b>':''}</p>`,'Terapkan',o=>{
   const v=(o.querySelector('input[name=th]:checked')||{}).value||'klasik';try{localStorage.setItem('mt_theme',v)}catch(e){}
   if(v===cur&&!forced)return;const u=new URL(location.href);u.searchParams.delete('tema');location.href=u.toString()},{size:'sm'});
