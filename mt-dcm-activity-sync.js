@@ -195,14 +195,14 @@ function panel(){const s=status(),on=isOn();const t=st.stats;
   ${st.user?`<p class="s" style="margin:0 0 6px">Akun Dashboard CM: <b>${esc(st.user.email||'')}</b></p>`:''}
   ${st.loaded?`<p class="s" style="margin:0 0 6px">${st.dcm.size} aktivitas di Dashboard CM · sesi ini: ${t.toMt+t.newMt} masuk ke MT, ${t.toDcm+t.newDcm} dikirim ke DCM, ${t.del} dihapus${st.skipBig?` · ${st.skipBig} berkas MT &gt; 600 KB tidak dikirim (batas Dashboard CM)`:''}.</p>`:''}
   ${st.pendingDel?`<div class="dcs-warn">Sinkron dijeda untuk ditinjau: <b>${st.pendingDel.nDelMt}</b> aktivitas akan dihapus dari Modul Transformasi, <b>${st.pendingDel.nDelDcm}</b> dari Dashboard CM (karena sudah dihapus di sisi lain), dan <b>${st.pendingDel.nNewDcm}</b> aktivitas MT akan dibuat di Dashboard CM. <button class="btn sm" data-dcs="okdel">Lanjutkan</button></div>`:''}
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${on?`<button class="btn" data-dcs="now">Sinkronkan sekarang</button><button class="btn" data-dcs="off">Putuskan</button>`:`<button class="btn pri" data-dcs="on">Hubungkan akun Google Dashboard CM</button>`}</div></div>`;
- const ov=modal('Sinkron Aktivitas Dashboard CM',body,null,null,{size:'sm',cancel:'Tutup'});
- const host=(ov&&ov.querySelector)?ov:document;host.addEventListener('click',async e=>{const b=e.target.closest('[data-dcs]');if(!b)return;const k=b.dataset.dcs;
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${on?`<button class="btn" data-dcs="now">Sinkronkan sekarang</button><button class="btn" data-dcs="off">Putuskan</button>`:`<button class="btn pri" data-dcs="on">Hubungkan akun Google Dashboard CM</button>`}</div>${window.MTDCM_TEAM?window.MTDCM_TEAM.html():''}</div>`;
+ const ov=modal('Sinkron Dashboard CM',body,null,null,{size:'sm',cancel:'Tutup'});
+ const host=(ov&&ov.querySelector)?ov:document;host.addEventListener('click',async e=>{const q=e.target.closest('[data-dts]');if(q){q.disabled=true;try{await window.MTDCM_TEAM.click(q.dataset.dts,host)}catch(err){toast('Sinkron tim gagal: '+(err&&err.message||err))}document.querySelectorAll('.ov').forEach(o=>{if(o.querySelector('.dcs'))o.remove()});setTimeout(panel,q.dataset.dts==='retry'?1800:200);return}const b=e.target.closest('[data-dcs]');if(!b)return;const k=b.dataset.dcs;
   try{if(k==='on'){b.disabled=true;await connect();toast('Terhubung ke Dashboard CM. Sinkron berjalan.')}else if(k==='off'){disconnect();toast('Sinkron Dashboard CM diputus.')}else if(k==='now'){if(!st.unsub)await listen();else kick()}else if(k==='okdel'){st.okDel=true;kick()}}
   catch(err){toast('Gagal menghubungkan: '+(err&&err.message||err));b.disabled=false}
   document.querySelectorAll('.ov').forEach(o=>{if(o.querySelector('.dcs'))o.remove()});setTimeout(panel,k==='now'||k==='okdel'?1800:300)})}
 function boot(){hook();if(!isOn())return;const go=()=>{if(canRun()){ensureApp();if(st.user)listen()}else setTimeout(go,3000)};go()}
-if(typeof window!=='undefined'){window.MTDCM={canonD,canonM,applyToMt,applyToDcm,decide,hash,dcmStatus,pushable,panel,status,run,st};
+if(typeof window!=='undefined'){window.MTDCM={canRun,isOn,canonD,canonM,applyToMt,applyToDcm,decide,hash,dcmStatus,pushable,panel,status,run,st};
  if(typeof ACT!=='undefined')ACT.actDcmSync=()=>panel();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,1500));else setTimeout(boot,1500)}
 if(typeof module!=='undefined')module.exports={canonD,canonM,applyToMt,applyToDcm,decide,hash,dcmStatus,pushable};
