@@ -516,7 +516,7 @@ function vLain(){let ms=[];try{const my=(ME&&ME.modules)||[];ms=mods().filter(m=
  return '<div class="t-card"><div class="t-head"><div class="t-seg"><button type="button" class="t-on">'+ic('list','s')+'Kontak per Proyek</button></div></div><div class="t-uhero">'+avX((ME&&ME.unit)||'TIM','#0E8A8A','md')+'<div><h3>Kontak proyek yang melibatkan '+H((ME&&ME.unit)||'tim Anda')+'</h3><p>Pendamping Kemenkeu dan kontak unit untuk modul yang ditugaskan ke akun ini. Hanya-baca.</p></div></div><div style="padding:14px 16px">'+body+'</div><div class="t-lock">'+ic('lock')+'<span>Hanya modul yang ditugaskan ke akun ini yang ditampilkan.</span></div></div>'}
 
 /* ================= DRAWER & MODAL ================= */
-function histOf(p){const key=p.kap?'KAPUS':p.n;return (window.__t2rows||[]).filter(x=>ARR(x.pic).map(al).map(n=>KAP&&n===KAP.n?'KAPUS':n).includes(key)).sort((a,b)=>String(b.tgl||'').localeCompare(String(a.tgl||'')))}
+function histOf(p){const key=p.kap?'KAPUS':p.n;return (window.__t2rows||[]).filter(x=>ARR(x.pic).map(resolveActivityPic).map(n=>KAP&&n===KAP.n?'KAPUS':n).includes(key)).sort((a,b)=>String(b.tgl||'').localeCompare(String(a.tgl||'')))}
 /* Klik item kegiatan langsung membuka aktivitas; agenda pimpinan membuka form/ringkasannya. */
 const agAttr=a=>a.pim?(canAgpim()?'data-tagp="'+H(a.id)+'"':'data-tag="'+H(a.id)+'" data-tagk="pim"'):'data-tact="'+H(a.id)+'"';
 function histHtml(L){return '<div class="t-sec">Riwayat aktivitas ('+L.length+')</div>'+(L.slice(0,6).map(x=>'<button type="button" class="t-row t-bx t-hrow" data-tact="'+H(x.id)+'" title="Buka detail aktivitas"><b style="color:var(--t-navy);min-width:70px;font-size:12px">'+fmtS(String(x.tgl).slice(0,10))+'</b><div class="t-x"><div class="t-nm">'+H(actNm(x))+'</div><div class="t-xs t-muted">'+H(x.unitP||'')+'</div></div><span class="t-go t-muted">'+ic('cr')+'</span></button>').join('')||'<div class="t-muted t-sm">Belum ada aktivitas.</div>')+(L.length>6?'<div class="t-xs t-muted" style="margin-top:4px">+'+(L.length-6)+' aktivitas lain di Daftar Aktivitas.</div>':'')}
@@ -599,12 +599,26 @@ function modalT(){const md=ST.md;let head='',body='';
  return '<div class="t-shade" data-tclose></div><div class="t-modal '+(an?'t-anim':'')+'" role="dialog" aria-modal="true" data-tstop><div class="t-dh2">'+head+'<button type="button" class="t-ibtn" data-tclose aria-label="Tutup">'+ic('x')+'</button></div><div class="t-bd">'+body+'</div></div>'}
 
 /* ================= AKSI ================= */
-function rr(){const se=document.scrollingElement||document.documentElement,ws=[se.scrollTop,se.scrollLeft],anc=[];let x=document.getElementById('t2');for(x=x&&x.parentElement;x;x=x.parentElement){if(x.id&&(x.scrollTop||x.scrollLeft))anc.push([x.id,x.scrollTop,x.scrollLeft])}
+/* Panel profil dari luar halaman Tim (nama PIC di Daftar Aktivitas): memakai drawer yang sama di lapisan sendiri. */
+let PEEK=null;
+function peekOff(){if(!PEEK)return;const el=PEEK;PEEK=null;el.remove();ST.dr=null;ST.md=null;ST.pop='';ST.cpop=''}
+function peekDraw(){if(!ST.dr&&!ST.md){const f=PEEK._from;peekOff();if(f&&f.isConnected)f.focus();return}
+ build();if(grp()==='pusat')PUB=null;else{PUB=pubData();if(PUB){P=pubPeople(PUB);TEAMS=(PUB.teams||[]).map((t,i)=>({id:t.id,r:t.r,c:TEAMC[i%TEAMC.length]}))}}
+ if(PEEK._name){ST.dr={k:'p',v:resolveActivityPic(PEEK._name)};PEEK._name=''}
+ const b=PEEK.querySelector('.t-bd'),y=b?b.closest('aside,.t-modal')?.scrollTop||0:0,k=ST.anim;PEEK.innerHTML=ST.dr?drawer():ST.md?modalT():'';if(k===ST.anim){const a=PEEK.querySelector('aside,.t-modal');if(a)a.scrollTop=y}}
+function peek(name,from){if(!name)return;peekOff();ST.drTab='p';ST.drU='';ST.anim='';ST.md=null;ST.dr={k:'p',v:name};
+ if(document.getElementById('t2')){rr();return}
+ PEEK=document.createElement('div');PEEK.id='t2-layer';PEEK.className='t2';PEEK._name=name;PEEK._from=from;document.body.appendChild(PEEK);peekDraw();const x=PEEK&&PEEK.querySelector('.t-dh2 [data-tclose]');if(x)x.focus()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-picp]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();peek(b.dataset.picp,b)},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PEEK&&!document.querySelector('.ov')){ST.dr=null;ST.md=null;peekDraw();return}
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('span[data-picp]')){e.preventDefault();e.stopImmediatePropagation();peek(e.target.dataset.picp,e.target)}},true);
+window.addEventListener('hashchange',peekOff);
+function rr(){if(PEEK){peekDraw();return}const se=document.scrollingElement||document.documentElement,ws=[se.scrollTop,se.scrollLeft],anc=[];let x=document.getElementById('t2');for(x=x&&x.parentElement;x;x=x.parentElement){if(x.id&&(x.scrollTop||x.scrollLeft))anc.push([x.id,x.scrollTop,x.scrollLeft])}
  const sel='#t2 .t-board,#t2 .t-wkw,#t2 .t-ugrid,#t2 .t-uprof,#t2-layer .t-modal .t-bd',inner=[...document.querySelectorAll(sel)].map(e=>[e.className,e.scrollLeft,e.scrollTop]);
  render();anc.forEach(([id,t,l])=>{const e=document.getElementById(id);if(e){e.scrollTop=t;e.scrollLeft=l}});se.scrollTop=ws[0];se.scrollLeft=ws[1];
  const now=[...document.querySelectorAll(sel)];inner.forEach(([c,l,t],i)=>{const e=now[i];if(e&&e.className===c){e.scrollLeft=l;e.scrollTop=t}});placePop()}
 window.addEventListener('scroll',()=>{if(ST.pop)placePop()},true);window.addEventListener('resize',()=>{if(ST.pop)placePop()});
-function setV(v){if(v==='sementara'){v='profil';ST.pv='tmp';S.ui.t2pv='tmp'}if(v==='unit'){v='profil';ST.pv='unit';S.ui.t2pv='unit'}ST.v=v;S.ui.t2v=v;ST.pop='';ST.cpop='';ST.dr=null;ST.md=null;ST.q='';rr()}
+function setV(v){if(PEEK){peekOff();if(location.hash!=='#tim')location.hash='tim'}if(v==='sementara'){v='profil';ST.pv='tmp';S.ui.t2pv='tmp'}if(v==='unit'){v='profil';ST.pv='unit';S.ui.t2pv='unit'}ST.v=v;S.ui.t2v=v;ST.pop='';ST.cpop='';ST.dr=null;ST.md=null;ST.q='';rr()}
 function savePic(name,fn){const M=actMaster(),p=M.pic.find(x=>x.n===name);if(!p){toastT('Profil '+name+' belum ada di daftar pegawai. Tambahkan dulu lewat + Pegawai.');return false}fn(p);actMasterSave(M);return true}
 function waText(){const t=today(),cnt=counts(t),ag=agendaOn(t),stL=P.filter(p=>code(p,t)==='s'),cu=P.filter(p=>code(p,t)==='c');
  return '*Tim Pusmantap · '+fmt(t)+'*\nBekerja: '+(cnt.o+cnt.h)+' dari '+P.length+' (WFO '+cnt.o+', WFH '+cnt.h+')\nDinas luar: '+(stL.map(p=>nk(p)).join(', ')||'-')+'\nCuti: '+(cu.map(p=>nk(p)).join(', ')||'-')+'\n\n*Agenda hari ini*\n'+(ag.map(a=>'• '+a.s+(a.e?'–'+a.e:'')+' '+a.j+(a.p.length?' ('+a.p.map(n=>nk(pn(n))).join(', ')+')':'')).join('\n')||'-')}
@@ -641,7 +655,7 @@ function onClick(e){const r=e.target.closest('#t2,#t2-layer');if(!r)return;const
  if((el=g('[data-tprm]'))){const n=el.dataset.tpn,t=el.dataset.tprm;const k=kpCfg();k.ptx=k.ptx||{};k.ptx[n]=(k.ptx[n]||[]).filter(x=>x!==t);if(!k.ptx[n].length)delete k.ptx[n];ST.pop='';save();toastT(n+' dikeluarkan dari '+t);rr();return}
  if((el=g('[data-tghmap]'))){const k=kpCfg();k.alias=k.alias||{};k.alias[el.dataset.tghmap]=el.dataset.to;save();toastT('"'+el.dataset.tghmap+'" kini terhubung ke '+el.dataset.to+'.');try{log('Petakan nama aktivitas',el.dataset.tghmap+' → '+el.dataset.to)}catch(e){}rr();return}
  if((el=g('[data-tghall]'))){const k=kpCfg();k.alias=k.alias||{};let n=0;GH.forEach(x=>{const m=ghGuess(x.n);if(m&&m.sure){k.alias[x.n]=m.n;n++}});save();toastT(n+' nama dipetakan ke profil yang sudah ada.');try{log('Petakan nama aktivitas (massal)',n+' nama')}catch(e){}rr();return}
- if((el=g('[data-tact]'))&&!g('[data-tp]')){if(typeof ACT!=='undefined'&&ACT.calOpen)ACT.calOpen({dataset:{id:el.dataset.tact}});return}
+ if((el=g('[data-tact]'))&&!g('[data-tp]')){peekOff();if(typeof ACT!=='undefined'&&ACT.calOpen)ACT.calOpen({dataset:{id:el.dataset.tact}});return}
  if((el=g('[data-topen]'))){S.ui.tmSel=el.dataset.topen;ST.dr=null;setV('profil');return}
  if((el=g('[data-tag]'))&&!g('[data-tp]:not([data-tag])')){if(el.dataset.tagk==='akt'||el.dataset.tagk==='pim'){ST.dr={k:'ag',v:el.dataset.tag,ds:ST.v==='agenda'?(ST.agD||today()):today()};rr()}return}
  if((el=g('[data-ttmpset]'))){const n=el.dataset.ttmpset,sel=document.querySelector('[data-ttmpj="'+CSS.escape(n)+'"]'),j=sel?sel.value:'';if(savePic(n,p=>{p.jenis='Sementara';p.jenisSementara=j})){toastT(n+' kini tercatat '+j+'. Lengkapi tanggal penugasan lewat ikon ubah.');rr()}return}
@@ -1432,6 +1446,6 @@ select.t-fi{font-weight:700;cursor:pointer;padding-right:10px}input.t-fi{font-we
 #t2 .t-kd .t-kj{margin:0}#t2 .t-kd .t-kl,#t2 .t-kd .t-kwa{margin:0;overflow-wrap:anywhere}
 `;
 const st=document.createElement('style');st.id='mt-t2-css';st.textContent=css;document.head.appendChild(st);
-window.MT_T2={page,pubBuild,mapRes,musimOf:ds=>musimOf(ds),ghGuess:g=>ghGuess(g),checkDay:(ds,c)=>checkDay(ds,c),_ST:ST};
+window.MT_T2={page,peek,pubBuild,mapRes,musimOf:ds=>musimOf(ds),ghGuess:g=>ghGuess(g),checkDay:(ds,c)=>checkDay(ds,c),_ST:ST};
 window.pAktTim=page;
 })();
